@@ -1,0 +1,488 @@
+{
+  "blocks": [
+    {
+      "id": "nibbles",
+      "name": "Nibbles",
+      "startsAt": "2:00 PM"
+    },
+    {
+      "id": "starters",
+      "name": "Starters",
+      "startsAt": "3:00 PM"
+    },
+    {
+      "id": "mains",
+      "name": "Mains",
+      "startsAt": "4:00 PM"
+    },
+    {
+      "id": "dessert",
+      "name": "Dessert",
+      "startsAt": null
+    },
+    {
+      "id": "kids",
+      "name": "Kids’ table",
+      "startsAt": null
+    }
+  ],
+  "crew": [
+    "Paul",
+    "Dee",
+    "Hayley",
+    "Oonst",
+    "Keelan"
+  ],
+  "kids": [
+    "Max",
+    "Ruby",
+    "Jessie",
+    "Toby",
+    "Rowan",
+    "Darra",
+    "Ruby"
+  ],
+  "gigs": [
+    {
+      "id": "smoked-salmon-and-nibble-plate",
+      "position": 0,
+      "block": "nibbles",
+      "group": "Nibbles",
+      "emoji": "🐟",
+      "title": "Smoked salmon and nibble plate",
+      "detail": "Salmon and friends to kick things off.",
+      "suggested": [
+        "Dee"
+      ],
+      "shopping": [
+        "smoked salmon",
+        "crackers",
+        "cream cheese",
+        "capers",
+        "lemon"
+      ]
+    },
+    {
+      "id": "nuts-and-nibbles",
+      "position": 1,
+      "block": "nibbles",
+      "group": "Nibbles",
+      "emoji": "🥜",
+      "title": "Nuts and nibbles",
+      "detail": "Bowls of salty bits for the first hour.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "mixed nuts",
+        "olives",
+        "cheese"
+      ]
+    },
+    {
+      "id": "bubbles-and-white-wine",
+      "position": 2,
+      "block": "nibbles",
+      "group": "Nibble drinks",
+      "emoji": "🥂",
+      "title": "Bubbles and white wine",
+      "detail": "Something cold and fizzy for the first toast.",
+      "suggested": [],
+      "shopping": [
+        "sparkling wine",
+        "ice"
+      ]
+    },
+    {
+      "id": "margs-and-negronis",
+      "position": 3,
+      "block": "nibbles",
+      "group": "Nibble drinks",
+      "emoji": "🍹",
+      "title": "Margs and negronis",
+      "detail": "Shake the margs, stir the negronis.",
+      "suggested": [],
+      "shopping": [
+        "tequila",
+        "triple sec",
+        "limes",
+        "gin",
+        "Campari",
+        "sweet vermouth",
+        "oranges",
+        "ice"
+      ]
+    },
+    {
+      "id": "old-fashioneds",
+      "position": 4,
+      "block": "nibbles",
+      "group": "Nibble drinks",
+      "emoji": "🥃",
+      "title": "Old fashioneds",
+      "detail": "Bitters, orange peel, steady hand.",
+      "suggested": [],
+      "shopping": [
+        "bourbon",
+        "bitters",
+        "sugar cubes",
+        "oranges"
+      ]
+    },
+    {
+      "id": "prawn-cocktail",
+      "position": 5,
+      "block": "starters",
+      "group": "Starters",
+      "emoji": "🍤",
+      "title": "Prawn cocktail",
+      "detail": "Cold prawns, tangy sauce, retro glory.",
+      "suggested": [
+        "Oonst"
+      ],
+      "shopping": [
+        "cooked prawns",
+        "lettuce",
+        "cocktail sauce",
+        "lemons"
+      ]
+    },
+    {
+      "id": "oysters",
+      "position": 6,
+      "block": "starters",
+      "group": "Starters",
+      "emoji": "🦪",
+      "title": "Oysters",
+      "detail": "Freshly shucked, lemon on the side.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "oysters",
+        "lemons",
+        "Tabasco"
+      ]
+    },
+    {
+      "id": "melon-and-parma",
+      "position": 7,
+      "block": "starters",
+      "group": "Starters",
+      "emoji": "🍈",
+      "title": "Melon and parma",
+      "detail": "Sweet melon, salty prosciutto, done.",
+      "suggested": [],
+      "shopping": [
+        "rockmelon",
+        "prosciutto",
+        "black pepper"
+      ]
+    },
+    {
+      "id": "sparkling-water",
+      "position": 8,
+      "block": "starters",
+      "group": "Starter drinks",
+      "emoji": "💧",
+      "title": "Sparkling water",
+      "detail": "Plenty of it, with ice and lemon.",
+      "suggested": [],
+      "shopping": [
+        "sparkling water",
+        "lemons",
+        "ice"
+      ]
+    },
+    {
+      "id": "white-wine",
+      "position": 9,
+      "block": "starters",
+      "group": "Starter drinks",
+      "emoji": "🍷",
+      "title": "White wine",
+      "detail": "Rieslingfreak No.5 Off-Dry Riesling 2024, Clare Valley. 6 bottles, $143.",
+      "suggested": [],
+      "shopping": [
+        "Rieslingfreak No.5 Riesling 2024 x6"
+      ]
+    },
+    {
+      "id": "beer",
+      "position": 10,
+      "block": "starters",
+      "group": "Starter drinks",
+      "emoji": "🍺",
+      "title": "Beer",
+      "detail": "Cold ones for the non-wine crowd.",
+      "suggested": [],
+      "shopping": [
+        "beer",
+        "ice"
+      ]
+    },
+    {
+      "id": "tomahawk",
+      "position": 11,
+      "block": "mains",
+      "group": "Main meat and fish",
+      "emoji": "🥩",
+      "title": "Tomahawk",
+      "detail": "The big bone-in showstopper.",
+      "suggested": [
+        "Dee",
+        "Paul"
+      ],
+      "shopping": [
+        "tomahawk steaks",
+        "butter",
+        "garlic",
+        "rosemary",
+        "salt"
+      ]
+    },
+    {
+      "id": "fish",
+      "position": 12,
+      "block": "mains",
+      "group": "Main meat and fish",
+      "emoji": "🐟",
+      "title": "Fish",
+      "detail": "The other main event.",
+      "suggested": [
+        "Keelan"
+      ],
+      "shopping": [
+        "fish",
+        "lemons",
+        "butter",
+        "fresh herbs"
+      ]
+    },
+    {
+      "id": "prawns",
+      "position": 13,
+      "block": "mains",
+      "group": "Main meat and fish",
+      "emoji": "🦐",
+      "title": "Prawns",
+      "detail": "Surf with your turf. Big prawns on the grill.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "large prawns",
+        "garlic",
+        "butter",
+        "lemons"
+      ]
+    },
+    {
+      "id": "salad-one",
+      "position": 14,
+      "block": "mains",
+      "group": "Salads and sides",
+      "emoji": "🥗",
+      "title": "Salad one",
+      "detail": "Something green and fresh.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "lettuce",
+        "tomatoes",
+        "cucumber",
+        "dressing"
+      ]
+    },
+    {
+      "id": "salad-two",
+      "position": 15,
+      "block": "mains",
+      "group": "Salads and sides",
+      "emoji": "🥗",
+      "title": "Salad two",
+      "detail": "A second salad, because two is better.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "rocket",
+        "parmesan",
+        "balsamic"
+      ]
+    },
+    {
+      "id": "brussels-sprouts",
+      "position": 16,
+      "block": "mains",
+      "group": "Salads and sides",
+      "emoji": "🥬",
+      "title": "Brussels sprouts",
+      "detail": "The Christmas vegetable people love to argue about.",
+      "suggested": [],
+      "shopping": [
+        "Brussels sprouts",
+        "bacon",
+        "butter"
+      ]
+    },
+    {
+      "id": "carrots",
+      "position": 17,
+      "block": "mains",
+      "group": "Salads and sides",
+      "emoji": "🥕",
+      "title": "Carrots",
+      "detail": "Sweet, simple and on the table.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "carrots",
+        "honey",
+        "butter"
+      ]
+    },
+    {
+      "id": "roasty-pots",
+      "position": 18,
+      "block": "mains",
+      "group": "Salads and sides",
+      "emoji": "🥔",
+      "title": "Roasty pots",
+      "detail": "Crispy edges or it didn’t happen.",
+      "suggested": [
+        "Dee"
+      ],
+      "shopping": [
+        "potatoes",
+        "oil",
+        "rosemary",
+        "salt"
+      ]
+    },
+    {
+      "id": "red-wine",
+      "position": 19,
+      "block": "mains",
+      "group": "Main drinks",
+      "emoji": "🍷",
+      "title": "Red wine",
+      "detail": "6 bottles for the mains.",
+      "suggested": [],
+      "shopping": [
+        "red wine x6"
+      ]
+    },
+    {
+      "id": "christmas-cake",
+      "position": 20,
+      "block": "dessert",
+      "group": "Dessert",
+      "emoji": "🎂",
+      "title": "Christmas cake",
+      "detail": "The classic.",
+      "suggested": [
+        "Dee"
+      ],
+      "shopping": [
+        "Christmas cake"
+      ]
+    },
+    {
+      "id": "pav",
+      "position": 21,
+      "block": "dessert",
+      "group": "Dessert",
+      "emoji": "🍰",
+      "title": "Pav",
+      "detail": "Cream, passionfruit, zero judgement on the cracks. Still a maybe.",
+      "suggested": [],
+      "shopping": [
+        "eggs",
+        "caster sugar",
+        "cream",
+        "passionfruit",
+        "berries"
+      ]
+    },
+    {
+      "id": "choccies",
+      "position": 22,
+      "block": "dessert",
+      "group": "Dessert",
+      "emoji": "🍫",
+      "title": "Choccies",
+      "detail": "A bowl of chocolate to pick at.",
+      "suggested": [
+        "Hayley"
+      ],
+      "shopping": [
+        "chocolates"
+      ]
+    },
+    {
+      "id": "ice-cream",
+      "position": 23,
+      "block": "dessert",
+      "group": "Dessert",
+      "emoji": "🍨",
+      "title": "Ice cream",
+      "detail": "For the pav, the pie, or just a spoon.",
+      "suggested": [
+        "Dee"
+      ],
+      "shopping": [
+        "ice cream"
+      ]
+    },
+    {
+      "id": "pumpkin-pie",
+      "position": 24,
+      "block": "dessert",
+      "group": "Dessert",
+      "emoji": "🎃",
+      "title": "Pumpkin pie",
+      "detail": "Still a maybe.",
+      "suggested": [],
+      "shopping": [
+        "pumpkin",
+        "pastry",
+        "cream",
+        "spices"
+      ]
+    },
+    {
+      "id": "sausages",
+      "position": 25,
+      "block": "kids",
+      "group": "Kids’ food",
+      "emoji": "🌭",
+      "title": "Sausages",
+      "detail": "Snags with sauce and bread for Max, Ruby, Jessie, Toby, Rowan, Darra and Ruby.",
+      "suggested": [],
+      "shopping": [
+        "sausages",
+        "bread rolls",
+        "tomato sauce",
+        "onions"
+      ]
+    },
+    {
+      "id": "kids-nibbles-and-fruit",
+      "position": 26,
+      "block": "kids",
+      "group": "Kids’ food",
+      "emoji": "🍓",
+      "title": "Kids’ nibbles and fruit",
+      "detail": "Easy things to graze on between games.",
+      "suggested": [],
+      "shopping": [
+        "watermelon",
+        "grapes",
+        "crackers"
+      ]
+    }
+  ]
+}
