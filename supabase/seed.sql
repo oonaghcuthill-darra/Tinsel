@@ -17,7 +17,8 @@ insert into public.people (name, kind, position) values
   ('Hayley', 'crew', 2),
   ('Oonst', 'crew', 3),
   ('Keelan', 'crew', 4),
-  ('Issy', 'crew', 5)
+  ('Al', 'crew', 5),
+  ('Issy', 'crew', 6)
 on conflict (name) do nothing;
 
 insert into public.gigs (id, block_id, group_label, emoji, title, detail, position, suggested) values
