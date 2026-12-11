@@ -24,6 +24,11 @@
       "id": "kids",
       "name": "Kids’ table",
       "startsAt": null
+    },
+    {
+      "id": "games",
+      "name": "Games",
+      "startsAt": null
     }
   ],
   "crew": [
@@ -130,26 +135,8 @@
       ]
     },
     {
-      "id": "prawn-cocktail",
-      "position": 5,
-      "block": "starters",
-      "group": "Starters",
-      "emoji": "🍤",
-      "title": "Prawn cocktail",
-      "detail": "Cold prawns, tangy sauce, retro glory.",
-      "suggested": [
-        "Oonst"
-      ],
-      "shopping": [
-        "cooked prawns",
-        "lettuce",
-        "cocktail sauce",
-        "lemons"
-      ]
-    },
-    {
       "id": "oysters",
-      "position": 6,
+      "position": 5,
       "block": "starters",
       "group": "Starters",
       "emoji": "🦪",
@@ -165,19 +152,33 @@
       ]
     },
     {
-      "id": "melon-and-parma",
+      "id": "prawn-cocktail",
+      "position": 6,
+      "block": "starters",
+      "group": "Starters",
+      "emoji": "🍤",
+      "title": "Prawns",
+      "detail": "Cold prawns, tangy sauce, retro glory.",
+      "suggested": [
+        "Oonst"
+      ],
+      "shopping": [
+        "cooked prawns",
+        "lettuce",
+        "cocktail sauce",
+        "lemons"
+      ]
+    },
+    {
+      "id": "starter-idea",
       "position": 7,
       "block": "starters",
       "group": "Starters",
-      "emoji": "🍈",
-      "title": "Melon and parma",
-      "detail": "Sweet melon, salty prosciutto, done.",
+      "emoji": "🍽️",
+      "title": "Starter idea wanted",
+      "detail": "Someone suggest what else we should have for starters.",
       "suggested": [],
-      "shopping": [
-        "rockmelon",
-        "prosciutto",
-        "black pepper"
-      ]
+      "shopping": []
     },
     {
       "id": "sparkling-water",
@@ -285,9 +286,7 @@
       "emoji": "🥗",
       "title": "Salad one",
       "detail": "Something green and fresh.",
-      "suggested": [
-        "Hayley"
-      ],
+      "suggested": [],
       "shopping": [
         "lettuce",
         "tomatoes",
@@ -303,9 +302,7 @@
       "emoji": "🥗",
       "title": "Salad two",
       "detail": "A second salad, because two is better.",
-      "suggested": [
-        "Hayley"
-      ],
+      "suggested": [],
       "shopping": [
         "rocket",
         "parmesan",
@@ -313,23 +310,8 @@
       ]
     },
     {
-      "id": "brussels-sprouts",
-      "position": 16,
-      "block": "mains",
-      "group": "Salads and sides",
-      "emoji": "🥬",
-      "title": "Brussels sprouts",
-      "detail": "The Christmas vegetable people love to argue about.",
-      "suggested": [],
-      "shopping": [
-        "Brussels sprouts",
-        "bacon",
-        "butter"
-      ]
-    },
-    {
       "id": "carrots",
-      "position": 17,
+      "position": 16,
       "block": "mains",
       "group": "Salads and sides",
       "emoji": "🥕",
@@ -346,7 +328,7 @@
     },
     {
       "id": "roasty-pots",
-      "position": 18,
+      "position": 17,
       "block": "mains",
       "group": "Salads and sides",
       "emoji": "🥔",
@@ -364,7 +346,7 @@
     },
     {
       "id": "red-wine",
-      "position": 19,
+      "position": 18,
       "block": "mains",
       "group": "Main drinks",
       "emoji": "🍷",
@@ -377,7 +359,7 @@
     },
     {
       "id": "christmas-cake",
-      "position": 20,
+      "position": 19,
       "block": "dessert",
       "group": "Dessert",
       "emoji": "🎂",
@@ -391,25 +373,19 @@
       ]
     },
     {
-      "id": "pav",
-      "position": 21,
+      "id": "dessert-idea",
+      "position": 20,
       "block": "dessert",
       "group": "Dessert",
-      "emoji": "🍰",
-      "title": "Pav",
-      "detail": "Cream, passionfruit, zero judgement on the cracks. Still a maybe.",
+      "emoji": "🥄",
+      "title": "Dessert idea wanted",
+      "detail": "Someone suggest what we should have for dessert.",
       "suggested": [],
-      "shopping": [
-        "eggs",
-        "caster sugar",
-        "cream",
-        "passionfruit",
-        "berries"
-      ]
+      "shopping": []
     },
     {
       "id": "choccies",
-      "position": 22,
+      "position": 21,
       "block": "dessert",
       "group": "Dessert",
       "emoji": "🍫",
@@ -424,12 +400,12 @@
     },
     {
       "id": "ice-cream",
-      "position": 23,
+      "position": 22,
       "block": "dessert",
       "group": "Dessert",
       "emoji": "🍨",
       "title": "Ice cream",
-      "detail": "For the pav, the pie, or just a spoon.",
+      "detail": "For the pie, or just a spoon.",
       "suggested": [
         "Dee"
       ],
@@ -439,7 +415,7 @@
     },
     {
       "id": "pumpkin-pie",
-      "position": 24,
+      "position": 23,
       "block": "dessert",
       "group": "Dessert",
       "emoji": "🎃",
@@ -455,7 +431,7 @@
     },
     {
       "id": "sausages",
-      "position": 25,
+      "position": 24,
       "block": "kids",
       "group": "Kids’ food",
       "emoji": "🌭",
@@ -471,7 +447,7 @@
     },
     {
       "id": "kids-nibbles-and-fruit",
-      "position": 26,
+      "position": 25,
       "block": "kids",
       "group": "Kids’ food",
       "emoji": "🍓",
@@ -483,6 +459,19 @@
         "grapes",
         "crackers"
       ]
+    },
+    {
+      "id": "games",
+      "position": 26,
+      "block": "games",
+      "group": "Games",
+      "emoji": "🎲",
+      "title": "Games",
+      "detail": "Pick the games and get everyone playing.",
+      "suggested": [
+        "Oonst"
+      ],
+      "shopping": []
     }
   ]
 }
