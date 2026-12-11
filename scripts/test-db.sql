@@ -8,7 +8,7 @@ declare n int; t text; ok boolean;
 begin
   -- Seed is all there
   select count(*) into n from public.gigs; assert n = 27, 'expected 27 gigs, got ' || n;
-  select count(*) into n from public.blocks; assert n = 5, 'expected 5 blocks';
+  select count(*) into n from public.blocks; assert n = 6, 'expected 6 blocks';
   select count(*) into n from public.shopping_items where gig_id = 'smoked-salmon-and-nibble-plate'; assert n = 5, 'salmon list';
 
   -- Guests cannot write tables directly
@@ -66,7 +66,7 @@ begin
   assert t = 'Bloody Marys|Margs and negronis|🍅', 'swap result ' || t;
   select count(*) into n from public.shopping_items where gig_id = 'margs-and-negronis'; assert n = 0, 'swap list kept';
   assert public.host_save_gig('candy-cane-42', '{"id":null,"blockId":"dessert","title":"Trifle","emoji":"🍮","suggested":["Dee"," "]}'), 'new gig';
-  select count(*) into n from public.gigs where title = 'Trifle' and suggested = array['Dee'] and position = 25; assert n = 1, 'new gig saved';
+  select count(*) into n from public.gigs where title = 'Trifle' and suggested = array['Dee'] and position = 24; assert n = 1, 'new gig saved';
   assert public.host_add_item('candy-cane-42', 'oysters', 'Shucking knife'), 'add item';
   assert public.host_set_crew('candy-cane-42', array['Paul', 'Dee', 'Dee', ' ']), 'crew';
   select count(*) into n from public.people where kind = 'crew'; assert n = 2, 'crew count ' || n;

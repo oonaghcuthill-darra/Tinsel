@@ -33,6 +33,8 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 
 To change the seed data later, edit `reference/seed.json`, run `npm run seed:sql`, then run the new `supabase/seed.sql`. It only adds what is missing and never overwrites edits made in the app.
 
+That means seed changes never reach a live database on their own. When the live plan needs a bulk change, there's a one-off script for it in `supabase/updates/`, run once in the SQL Editor.
+
 ## Deploy to Vercel (once)
 
 1. Push this repo to GitHub.
