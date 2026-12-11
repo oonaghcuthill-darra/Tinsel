@@ -1,0 +1,70 @@
+# Tinsel
+
+Pick a Chrissy gig, slide to lock it in. A mobile-first Christmas Day gig board for Oonst and the crew, shared by link.
+
+- **Vite + React + TypeScript**, one page, routes `/gigs`, `/plan`, `/person` and `/host`.
+- **Supabase** for data (Postgres) and live updates (Realtime).
+- **Vercel** for hosting.
+
+See `BRIEF.md` for the full brief and `reference/` for the prototype and seed data.
+
+## Run it locally
+
+```bash
+npm install
+npm run dev
+```
+
+With no Supabase keys it runs in **demo mode** on `reference/seed.json`. Changes stay in your browser (other tabs stay in sync), and the host PIN is `tinsel`.
+
+To run against Supabase, copy `.env.example` to `.env.local` and fill in the two values.
+
+## Set up Supabase (once)
+
+1. Create a project at supabase.com. Pick the Sydney region.
+2. Open **SQL Editor**, paste in `supabase/migrations/20261211000000_tinsel.sql` and run it.
+3. Paste in `supabase/seed.sql` and run it. This loads the 27 gigs, 5 time blocks and the crew.
+4. Set your host PIN (8 characters or more), in the SQL Editor:
+   ```sql
+   select tinsel_private.set_host_pin('pick-a-long-pin');
+   ```
+   Run it again any time to change the PIN.
+5. From **Project Settings > API** (or the **Connect** button), copy the project URL and the anon (or publishable) key. These are safe in the browser: every write is checked in the database.
+
+To change the seed data later, edit `reference/seed.json`, run `npm run seed:sql`, then run the new `supabase/seed.sql`. It only adds what is missing and never overwrites edits made in the app.
+
+## Deploy to Vercel (once)
+
+1. Push this repo to GitHub.
+2. In Vercel, **Add New > Project**, import the repo. It detects Vite.
+3. Under **Environment Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+4. Deploy. Every push to `main` redeploys.
+
+`vercel.json` sends every route to the app and adds `noindex` headers, so the link stays out of search engines.
+
+## Sharing
+
+- **Guests:** send the plain link. They tap their name and they're in.
+- **Host:** open `https://your-link/host` and enter the PIN, or use the secret link `https://your-link/?host=YOUR-PIN`. The PIN is checked, remembered on that phone, and removed from the address bar. Don't forward the secret link.
+
+## How the rules are enforced
+
+Guests can't be trusted with direct table writes, so they don't get any. Tables are read-only to the anon key (row level security), and every change goes through a database function that checks its inputs:
+
+| Who | Can |
+|---|---|
+| Anyone with the link | Take an open gig (first come, first served, atomically), give back their own gig, tick shopping items, add and remove extras, post swap ideas, vote |
+| Host (PIN) | Edit gigs, times, owners and crew, add or delete gigs, set or clear who has a gig, edit starter shopping lists, swap ideas in |
+
+The PIN is stored as a bcrypt hash in a schema the API can't see. After 20 wrong tries in 10 minutes, host unlocking pauses.
+
+There are no accounts, so names are on trust: anyone with the link could type someone else's name. That's fine for a family Christmas, and it's why the link should stay unlisted.
+
+## Tests
+
+```bash
+npm run build            # type-check and build
+./scripts/test-db.sh     # schema, security rules and host functions, against a local Postgres
+```
+
+`test-db.sh` needs a local Postgres you can create databases in. It stubs the Supabase roles and runs the migration and seed twice to prove they're re-runnable.
