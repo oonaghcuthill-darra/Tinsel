@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { oops, useTinselCtx } from '../context'
+import { cleanName, joinNames, orderGigs, splitNames } from '../lib/names'
+import type { Block } from '../types'
+
+export function Host(props: { unlock: (pin: string) => Promise<boolean>; lock: () => void }) {
+  const { hostPin, mode } = useTinselCtx()
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [bad, setBad] = useState(false)
+
+  if (!hostPin)
+    return (
+      <main className="page" aria-label="Host">
+        <h2 className="pt2">Host tools</h2>
+        <p className="sum">For Oonst. Unlock with the host PIN to edit gigs, times and owners, and to swap ideas in.</p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            setBad(!(await props.unlock(pin)))
+            setBusy(false)
+          }}
+        >
+          <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Host PIN" aria-label="Host PIN" autoComplete="current-password" aria-invalid={bad} aria-describedby="pin-msg" />
+          <p id="pin-msg" className="note" role="alert">
+            {bad ? 'That PIN didn’t work. After lots of wrong tries it pauses for 10 minutes.' : mode === 'demo' ? 'Demo mode PIN: tinsel' : ''}
+          </p>
+          <button className="go green" type="submit" disabled={busy || !pin}>
+            {busy ? 'Checking…' : 'Unlock'}
+          </button>
+        </form>
+      </main>
+    )
+
+  return <HostTools lock={props.lock} />
+}
+
+function HostTools({ lock }: { lock: () => void }) {
+  const { snap, api, hostPin, write, say, openEditor } = useTinselCtx()
+  const blocks = [...snap.blocks].sort((a, b) => a.position - b.position)
+  const gigs = orderGigs(snap.blocks, snap.gigs)
+  const [crew, setCrew] = useState(joinNames(snap.crew))
+
+  async function run(fn: () => Promise<boolean>, done: string) {
+    try {
+      say((await write(fn)) ? done : 'Host PIN no longer works. Unlock again.')
+    } catch (e) {
+      say(oops(e))
+    }
+  }
+
+  return (
+    <main className="page" aria-label="Host">
+      <h2 className="pt2">Host tools</h2>
+      <p className="sum">
+        Everyone sees changes straight away. Guests can take gigs, tick lists and suggest swaps, but only you can change these.{' '}
+        <button className="mini" onClick={lock}>
+          Lock
+        </button>
+      </p>
+
+      <h3 className="grp">Times</h3>
+      {blocks.map((b) => (
+        <BlockRow key={b.id + b.name + b.startsAt} block={b} onSave={(nb) => run(() => api.hostSaveBlock(hostPin, nb), `${nb.name} saved.`)} />
+      ))}
+
+      <h3 className="grp">Crew</h3>
+      <form
+        className="addrow"
+        style={{ marginTop: 0 }}
+        onSubmit={(e) => {
+          e.preventDefault()
+          run(() => api.hostSetCrew(hostPin, splitNames(crew).map(cleanName)), 'Crew saved.')
+        }}
+      >
+        <input value={crew} onChange={(e) => setCrew(e.target.value)} aria-label="Crew names, separated by slashes or commas" />
+        <button className="mini" type="submit">
+          Save
+        </button>
+      </form>
+      <p className="note">Separate names with commas or slashes. These show on the welcome screen and By person.</p>
+
+      {blocks.map((b) => (
+        <section key={b.id} aria-label={'Gigs at ' + b.name}>
+          <h3 className="grp">{b.name}</h3>
+          {gigs
+            .filter((g) => g.blockId === b.id)
+            .map((g) => (
+              <button key={g.id} className="row" onClick={() => openEditor(g.id)}>
+                <span aria-hidden="true">{g.emoji}</span>
+                <span className="ad">
+                  <b>{g.title}</b>
+                  <small>{g.takenBy ? '✓ ' + g.takenBy : g.suggested.length ? 'Suggested: ' + joinNames(g.suggested) : 'Open'}</small>
+                </span>
+                <small>Edit</small>
+              </button>
+            ))}
+          <button className="mini" onClick={() => openEditor(null, b.id)}>
+            + Add a gig to {b.name}
+          </button>
+        </section>
+      ))}
+    </main>
+  )
+}
+
+function BlockRow({ block, onSave }: { block: Block; onSave: (b: Block) => void }) {
+  const [name, setName] = useState(block.name)
+  const [time, setTime] = useState(block.startsAt ?? '')
+  const dirty = name !== block.name || time !== (block.startsAt ?? '')
+  return (
+    <form
+      className="blk"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) onSave({ ...block, name: name.trim(), startsAt: time.trim() || null })
+      }}
+    >
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label="Block name" />
+      <input value={time} onChange={(e) => setTime(e.target.value)} maxLength={20} placeholder="TBC" aria-label={`${block.name} start time`} />
+      <button className={'mini' + (dirty ? ' on' : '')} type="submit" disabled={!dirty}>
+        Save
+      </button>
+    </form>
+  )
+}
