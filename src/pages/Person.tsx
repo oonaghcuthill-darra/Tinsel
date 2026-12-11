@@ -122,6 +122,14 @@ export function Person() {
           </form>
         </section>
       )}
+
+      <aside className="reminder" aria-label="Secret Santa reminder">
+        <span aria-hidden="true">🎅</span>
+        <div>
+          <b>Don’t forget to buy your Secret Santa prezzie!</b>
+          <small>Budget: $50</small>
+        </div>
+      </aside>
     </main>
   )
 }
