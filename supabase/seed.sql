@@ -16,7 +16,9 @@ insert into public.people (name, kind, position) values
   ('Dee', 'crew', 1),
   ('Hayley', 'crew', 2),
   ('Oonst', 'crew', 3),
-  ('Keelan', 'crew', 4)
+  ('Keelan', 'crew', 4),
+  ('Al', 'crew', 5),
+  ('Issy', 'crew', 6)
 on conflict (name) do nothing;
 
 insert into public.gigs (id, block_id, group_label, emoji, title, detail, position, suggested) values
@@ -34,7 +36,7 @@ insert into public.gigs (id, block_id, group_label, emoji, title, detail, positi
   ('tomahawk', 'mains', 'Main meat and fish', '🥩', 'Tomahawk', 'The big bone-in showstopper.', 11, array['Dee', 'Paul']::text[]),
   ('fish', 'mains', 'Main meat and fish', '🐟', 'Fish', 'The other main event.', 12, array['Keelan']::text[]),
   ('prawns', 'mains', 'Main meat and fish', '🦐', 'Prawns', 'Surf with your turf. Big prawns on the grill.', 13, array['Hayley']::text[]),
-  ('salad-one', 'mains', 'Salads and sides', '🥗', 'Salad one', 'Something green and fresh.', 14, array[]::text[]),
+  ('salad-one', 'mains', 'Salads and sides', '🥗', 'Salad one', 'Something green and fresh.', 14, array['Issy']::text[]),
   ('salad-two', 'mains', 'Salads and sides', '🥗', 'Salad two', 'A second salad, because two is better.', 15, array[]::text[]),
   ('carrots', 'mains', 'Salads and sides', '🥕', 'Carrots', 'Sweet, simple and on the table.', 16, array['Hayley']::text[]),
   ('roasty-pots', 'mains', 'Salads and sides', '🥔', 'Roasty pots', 'Crispy edges or it didn’t happen.', 17, array['Dee']::text[]),

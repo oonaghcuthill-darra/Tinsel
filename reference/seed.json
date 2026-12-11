@@ -36,7 +36,9 @@
     "Dee",
     "Hayley",
     "Oonst",
-    "Keelan"
+    "Keelan",
+    "Al",
+    "Issy"
   ],
   "kids": [
     "Max",
@@ -286,7 +288,9 @@
       "emoji": "🥗",
       "title": "Salad one",
       "detail": "Something green and fresh.",
-      "suggested": [],
+      "suggested": [
+        "Issy"
+      ],
       "shopping": [
         "lettuce",
         "tomatoes",
