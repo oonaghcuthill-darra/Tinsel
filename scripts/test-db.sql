@@ -1,0 +1,79 @@
+-- Run by scripts/test-db.sh. Every check raises if it fails.
+select tinsel_private.set_host_pin('candy-cane-42');
+alter default privileges in schema public grant all on tables to anon; -- mimic Supabase defaults
+set role anon;
+
+do $$
+declare n int; t text; ok boolean;
+begin
+  -- Seed is all there
+  select count(*) into n from public.gigs; assert n = 27, 'expected 27 gigs, got ' || n;
+  select count(*) into n from public.blocks; assert n = 5, 'expected 5 blocks';
+  select count(*) into n from public.shopping_items where gig_id = 'smoked-salmon-and-nibble-plate'; assert n = 5, 'salmon list';
+
+  -- Guests cannot write tables directly
+  begin update public.gigs set title = 'Hacked' where id = 'oysters'; raise exception 'direct update allowed';
+  exception when insufficient_privilege then null; end;
+  begin insert into public.blocks values ('x', 'x', null, 9); raise exception 'direct insert allowed';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.gigs; raise exception 'direct delete allowed';
+  exception when insufficient_privilege then null; end;
+  begin perform * from tinsel_private.host_pin; raise exception 'pin table readable';
+  exception when insufficient_privilege then null; end;
+  begin perform tinsel_private.set_host_pin('aaaaaaaaaa'); raise exception 'set_host_pin callable';
+  exception when insufficient_privilege then null; end;
+
+  -- Claim: first wins, second is told who has it
+  t := public.claim_gig('oysters', '  Dee '); assert t = 'Dee', 'claim ' || coalesce(t, 'null');
+  t := public.claim_gig('oysters', 'Paul'); assert t = 'Dee', 'second claim should lose';
+  -- Only the taker can undo, case-insensitively
+  assert not public.unclaim_gig('oysters', 'Paul'), 'Paul undid Dee';
+  assert public.unclaim_gig('oysters', 'dee'), 'Dee could not undo';
+  select taken_by into t from public.gigs where id = 'oysters'; assert t is null, 'still taken';
+
+  -- Empty names are refused
+  begin perform public.claim_gig('oysters', '   '); raise exception 'blank name allowed';
+  exception when invalid_parameter_value then null; end;
+
+  -- Ideas and votes
+  perform public.add_idea('margs-and-negronis', 'Bloody Marys', '🍅', 'Hayley');
+  select count(*) into n from public.swap_votes; assert n = 1, 'author vote';
+  assert public.toggle_vote((select id from public.swap_ideas limit 1), 'Paul'), 'vote on';
+  assert not public.toggle_vote((select id from public.swap_ideas limit 1), 'paul'), 'vote off';
+  begin perform public.add_idea('margs-and-negronis', repeat('x', 41), null, 'Hayley');
+  exception when others then raise exception 'long idea should be trimmed, not fail: %', sqlerrm; end;
+
+  -- Ticks and extras
+  perform public.set_item_done((select id from public.shopping_items order by id limit 1), true);
+  select count(*) into n from public.shopping_items where done; assert n = 1, 'tick';
+  perform public.add_extra('Dee', 'Napkins');
+  perform public.remove_extra((select id from public.extras limit 1), 'Paul');
+  select count(*) into n from public.extras; assert n = 1, 'Paul removed Dee''s extra';
+  perform public.remove_extra((select id from public.extras limit 1), 'DEE');
+  select count(*) into n from public.extras; assert n = 0, 'Dee could not remove own extra';
+
+  -- Host: wrong PIN changes nothing
+  assert not public.host_check('nope'), 'bad pin accepted';
+  assert not public.host_save_block('nope', 'dessert', 'Dessert', '6:00 PM', null), 'bad pin saved';
+  select starts_at into t from public.blocks where id = 'dessert'; assert t is null, 'block changed';
+  -- Right PIN works
+  assert public.host_check('candy-cane-42'), 'good pin refused';
+  assert public.host_save_block('candy-cane-42', 'dessert', 'Dessert', '6:00 PM', null), 'save block';
+  select starts_at into t from public.blocks where id = 'dessert'; assert t = '6:00 PM', 'block not saved';
+  assert public.host_set_taker('candy-cane-42', 'oysters', 'Jo'), 'set taker';
+  assert public.host_swap_in('candy-cane-42', (select id from public.swap_ideas limit 1)), 'swap in';
+  select title || '|' || was_title || '|' || emoji into t from public.gigs where id = 'margs-and-negronis';
+  assert t = 'Bloody Marys|Margs and negronis|🍅', 'swap result ' || t;
+  select count(*) into n from public.shopping_items where gig_id = 'margs-and-negronis'; assert n = 0, 'swap list kept';
+  assert public.host_save_gig('candy-cane-42', '{"id":null,"blockId":"dessert","title":"Trifle","emoji":"🍮","suggested":["Dee"," "]}'), 'new gig';
+  select count(*) into n from public.gigs where title = 'Trifle' and suggested = array['Dee'] and position = 25; assert n = 1, 'new gig saved';
+  assert public.host_add_item('candy-cane-42', 'oysters', 'Shucking knife'), 'add item';
+  assert public.host_set_crew('candy-cane-42', array['Paul', 'Dee', 'Dee', ' ']), 'crew';
+  select count(*) into n from public.people where kind = 'crew'; assert n = 2, 'crew count ' || n;
+  assert public.host_delete_gig('candy-cane-42', (select id from public.gigs where title = 'Trifle')), 'delete';
+
+  -- Throttle: after 20 wrong tries, even the right PIN fails for a while
+  for i in 1..20 loop perform public.host_check('wrong'); end loop;
+  assert not public.host_check('candy-cane-42'), 'not throttled';
+end $$;
+reset role;
