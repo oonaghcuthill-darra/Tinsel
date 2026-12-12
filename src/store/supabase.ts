@@ -85,6 +85,7 @@ export function supabaseApi(url: string, key: string): Api {
     toggleVote: (ideaId, voter) => rpc('toggle_vote', { p_idea: num(ideaId), p_voter: voter }),
 
     hostCheck: (pin) => rpc('host_check', { p_pin: pin }),
+    removeIdea: (ideaId, by, pin) => rpc('remove_idea', { p_idea: num(ideaId), p_by: by, ...(pin ? { p_pin: pin } : {}) }),
     swapNow: (gigId, text, emoji, by, recipe, pin) =>
       rpc('swap_now', { p_gig: gigId, p_text: text, p_emoji: emoji, p_by: by, p_recipe: recipe, ...(pin ? { p_pin: pin } : {}) }),
     hostSwapIn: (pin, ideaId) => rpc('host_swap_in', { p_pin: pin, p_idea: num(ideaId) }),
