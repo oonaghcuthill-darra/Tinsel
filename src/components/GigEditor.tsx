@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { oops, useTinselCtx } from '../context'
 import { cleanName, glyph, joinNames, splitNames } from '../lib/names'
 import type { GigDraft } from '../types'
+import { canHaveRecipe, dishName } from '../lib/recipe'
+import { RecipeField } from './Recipe'
 import { Sheet } from './Sheet'
 
 /** Host only: edit or add a gig, its owners and its starter shopping list. */
@@ -19,6 +21,7 @@ export function GigEditor(props: { gigId: string | null; blockId?: string; onClo
     position: g?.position ?? null,
     suggested: g?.suggested ?? [],
     wasTitle: g?.wasTitle ?? null,
+    recipe: g?.recipe ?? null,
   }))
   const [owners, setOwners] = useState(joinNames(d.suggested))
   const [taker, setTaker] = useState(g?.takenBy ?? '')
@@ -77,6 +80,9 @@ export function GigEditor(props: { gigId: string | null; blockId?: string; onClo
           <span>One-liner</span>
           <textarea value={d.detail} onChange={(e) => set('detail', e.target.value)} maxLength={200} rows={2} />
         </label>
+        {(canHaveRecipe(d) || d.recipe) && (
+          <RecipeField value={d.recipe ?? null} onChange={(r) => set('recipe', r)} onFound={(r) => !d.title.trim() && r.title && set('title', dishName(r.title, 60))} />
+        )}
         <div className="two">
           <label className="field">
             <span>Time block</span>

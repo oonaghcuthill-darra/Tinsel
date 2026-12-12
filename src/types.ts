@@ -1,3 +1,6 @@
+/** Read from a pasted recipe link. Ingredients and steps are empty when only the link was saved. */
+export type Recipe = { url: string; title: string; site: string; serves: string | null; ingredients: string[]; steps: string[] }
+
 export type Block = { id: string; name: string; startsAt: string | null; position: number }
 
 export type Gig = {
@@ -11,11 +14,12 @@ export type Gig = {
   suggested: string[]
   takenBy: string | null
   wasTitle: string | null
+  recipe?: Recipe | null
 }
 
 export type Item = { id: string; gigId: string; text: string; position: number; done: boolean }
 export type Extra = { id: string; person: string; text: string; done: boolean }
-export type Idea = { id: string; gigId: string; text: string; emoji: string | null; by: string; createdAt: string; votes: string[] }
+export type Idea = { id: string; gigId: string; text: string; emoji: string | null; by: string; createdAt: string; votes: string[]; recipe?: Recipe | null }
 
 export type Snapshot = {
   blocks: Block[]
@@ -48,7 +52,7 @@ export interface Api {
   addExtra(person: string, text: string): Promise<void>
   setExtraDone(id: string, done: boolean): Promise<void>
   removeExtra(id: string, person: string): Promise<void>
-  addIdea(gigId: string, text: string, emoji: string | null, by: string): Promise<void>
+  addIdea(gigId: string, text: string, emoji: string | null, by: string, recipe?: Recipe | null): Promise<void>
   toggleVote(ideaId: string, voter: string): Promise<void>
 
   /** Host-only calls. Each resolves false when the PIN is wrong. */

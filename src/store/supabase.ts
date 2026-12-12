@@ -46,6 +46,7 @@ export function supabaseApi(url: string, key: string): Api {
           suggested: g.suggested ?? [],
           takenBy: g.taken_by,
           wasTitle: g.was_title,
+          recipe: g.recipe ?? null,
         })),
         items: items.map((i) => ({ id: String(i.id), gigId: i.gig_id, text: i.text, position: i.position, done: i.done })),
         extras: extras.map((x) => ({ id: String(x.id), person: x.person, text: x.text, done: x.done })),
@@ -57,6 +58,7 @@ export function supabaseApi(url: string, key: string): Api {
           by: x.by,
           createdAt: x.created_at,
           votes: votes.filter((v) => v.idea_id === x.id).map((v) => v.voter),
+          recipe: x.recipe ?? null,
         })),
         crew: people.filter((p) => p.kind === 'crew').map((p) => p.name),
         settings: Object.fromEntries(settings.map((x) => [x.key, x.value])),
@@ -78,7 +80,8 @@ export function supabaseApi(url: string, key: string): Api {
     addExtra: (person, text) => rpc('add_extra', { p_person: person, p_text: text }),
     setExtraDone: (id, done) => rpc('set_extra_done', { p_id: num(id), p_done: done }),
     removeExtra: (id, person) => rpc('remove_extra', { p_id: num(id), p_person: person }),
-    addIdea: (gigId, text, emoji, by) => rpc('add_idea', { p_gig: gigId, p_text: text, p_emoji: emoji, p_by: by }),
+    // The recipe goes only when there is one, so ideas still work before the recipes migration runs.
+    addIdea: (gigId, text, emoji, by, recipe) => rpc('add_idea', { p_gig: gigId, p_text: text, p_emoji: emoji, p_by: by, ...(recipe ? { p_recipe: recipe } : {}) }),
     toggleVote: (ideaId, voter) => rpc('toggle_vote', { p_idea: num(ideaId), p_voter: voter }),
 
     hostCheck: (pin) => rpc('host_check', { p_pin: pin }),

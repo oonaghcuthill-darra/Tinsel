@@ -4,6 +4,7 @@ import { burst } from '../components/confetti'
 import { Slider } from '../components/Slider'
 import { isMe, joinNames, lc, orderGigs, suggestedForMe } from '../lib/names'
 import { reducedMotion } from '../lib/local'
+import { RecipeView } from '../components/Recipe'
 import type { Gig } from '../types'
 
 export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: number }) {
@@ -94,7 +95,7 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
       <div id="deck" ref={deck} onScroll={onScroll} onKeyDown={onKey} tabIndex={0} aria-label="Christmas Day gigs. Use the arrow keys to move between gigs." aria-roledescription="carousel">
         {gigs.map((g, i) => (
           <section className="slide" key={g.id} aria-roledescription="slide" aria-label={`${i + 1} of ${gigs.length}`} aria-hidden={i !== idx} inert={i !== idx}>
-            <GigCard gig={g} me={me} />
+            <GigCard gig={g} me={me} active={i === idx} />
           </section>
         ))}
       </div>
@@ -106,13 +107,25 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
   )
 }
 
-function GigCard({ gig: g, me }: { gig: Gig; me: string }) {
+function GigCard({ gig: g, me, active }: { gig: Gig; me: string; active: boolean }) {
   const { snap, openSwap, hostPin, openEditor } = useTinselCtx()
   const b = snap.blocks.find((x) => x.id === g.blockId)
   const mine = suggestedForMe(me, g)
   const ideas = snap.ideas.filter((x) => x.gigId === g.id).length
-  return (
-    <article className={'card' + (g.takenBy ? ' taken' : '')}>
+  const r = g.recipe
+  // The back of the card holds the recipe. Swiping away turns it face up again.
+  const [flipped, setFlipped] = useState(false)
+  const toBack = useRef<HTMLButtonElement>(null)
+  const toFront = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!active) setFlipped(false)
+  }, [active])
+  const flip = (on: boolean) => {
+    setFlipped(on)
+    requestAnimationFrame(() => (on ? toFront : toBack).current?.focus({ preventScroll: true }))
+  }
+  const front = (
+    <article className={'card' + (g.takenBy ? ' taken' : '')} inert={flipped}>
       <span className="when">{b ? (b.startsAt ? `${b.startsAt} · ${b.name}` : `${b.name} · time TBC`) : 'Time TBC'}</span>
       <span className="sec">{g.group}</span>
       <div className="emo" aria-hidden="true">
@@ -120,7 +133,14 @@ function GigCard({ gig: g, me }: { gig: Gig; me: string }) {
       </div>
       <h2>{g.title}</h2>
       {g.detail && <p className="line">{g.detail}</p>}
-      <span className={'chip' + (mine ? ' you' : '')}>{mine ? 'Picked for you' : g.suggested.length ? 'Suggested: ' + joinNames(g.suggested) : 'Up for grabs'}</span>
+      <div className="chiprow">
+        <span className={'chip' + (mine ? ' you' : '')}>{mine ? 'Picked for you' : g.suggested.length ? 'Suggested: ' + joinNames(g.suggested) : 'Up for grabs'}</span>
+        {r && (
+          <button className="recipe-btn" ref={toBack} onClick={() => flip(true)} aria-label={`See the recipe for ${g.title}`}>
+            📖 Recipe
+          </button>
+        )}
+      </div>
       {g.takenBy && <div className="stamp">{isMe(me, g.takenBy) ? 'You’re on it' : 'Locked in: ' + g.takenBy}</div>}
       <button className="swap" onClick={() => openSwap(g.id)}>
         {ideas ? `💡 ${ideas} swap idea${ideas > 1 ? 's' : ''}` : '💡 Suggest a swap'}
@@ -133,6 +153,21 @@ function GigCard({ gig: g, me }: { gig: Gig; me: string }) {
         </div>
       )}
     </article>
+  )
+  if (!r) return front
+  return (
+    <div className={'flipper' + (flipped ? ' on' : '')}>
+      {front}
+      <article className="card back" inert={!flipped} aria-label={'Recipe for ' + g.title}>
+        <div className="back-in">
+          <button className="mini" ref={toFront} onClick={() => flip(false)}>
+            ↩ Back to the gig
+          </button>
+          <h2>{r.title || g.title}</h2>
+          <RecipeView r={r} />
+        </div>
+      </article>
+    </div>
   )
 }
 
