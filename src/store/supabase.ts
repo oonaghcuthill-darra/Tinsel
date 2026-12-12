@@ -30,7 +30,8 @@ export function supabaseApi(url: string, key: string): Api {
         all('swap_ideas', 'created_at'),
         all('swap_votes', 'idea_id'),
         all('people', 'position'),
-        all('settings', 'key'),
+        // Settings arrived in a later migration. Until it's run, carry on without them.
+        all('settings', 'key').catch(() => [] as Row[]),
       ])
       return {
         blocks: blocks.map((b) => ({ id: b.id, name: b.name, startsAt: b.starts_at, position: b.position })),
