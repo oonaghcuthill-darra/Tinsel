@@ -224,3 +224,28 @@ begin
   assert not exists (select 1 from public.swap_ideas where id = j), 'host delete failed';
 end $$;
 reset role;
+
+-- A swap fills the shopping list from the recipe's ingredients, in order
+set role anon;
+do $$
+declare g text := 'oysters';
+declare t text;
+declare i bigint;
+begin
+  assert public.host_set_setting('candy-cane-42', 'swap_mode', 'everyone'), 'set everyone';
+  assert public.swap_now(g, 'Roasted pumpkin', null, 'Paul', jsonb_build_object('url', 'https://example.com/p',
+    'ingredients', jsonb_build_array('1 kg pumpkin', '  2 tbsp olive oil ', '', repeat('x', 250)))), 'swap';
+  select string_agg(left(text, 20) || '@' || position, '|' order by position) into t from public.shopping_items where gig_id = g;
+  assert t = '1 kg pumpkin@0|2 tbsp olive oil@1|xxxxxxxxxxxxxxxxxxxx@2', 'list from recipe ' || coalesce(t, 'null');
+  assert (select max(char_length(text)) from public.shopping_items where gig_id = g) = 200, 'long ingredient trimmed to 200';
+  -- No recipe: an empty list, as before
+  assert public.swap_now(g, 'Prawns', null, 'Paul'), 'swap without recipe';
+  assert not exists (select 1 from public.shopping_items where gig_id = g), 'old list kept';
+  -- Host swap-in of an idea brings its ingredients too
+  i := public.add_idea(g, 'Pavlova', null, 'Dee', jsonb_build_object('url', 'https://example.com/pav', 'ingredients', jsonb_build_array('4 egg whites', '1 cup sugar')));
+  assert public.host_swap_in('candy-cane-42', i), 'swap in';
+  select string_agg(text, '|' order by position) into t from public.shopping_items where gig_id = g;
+  assert t = '4 egg whites|1 cup sugar', 'swap-in list ' || coalesce(t, 'null');
+  assert public.host_set_setting('candy-cane-42', 'swap_mode', ''), 'clear';
+end $$;
+reset role;

@@ -127,7 +127,7 @@ export function Person() {
         <span aria-hidden="true">🎅</span>
         <div>
           <b>Don’t forget to buy your Secret Santa prezzie!</b>
-          <small>Budget: $50</small>
+          <small>Budget: TBC</small>
         </div>
       </aside>
     </main>
