@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { oops, useTinselCtx } from '../context'
 import { glyph, lc } from '../lib/names'
 import { canHaveRecipe, dishName } from '../lib/recipe'
@@ -15,6 +15,13 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
   const [emoji, setEmoji] = useState('')
   const [text, setText] = useState('')
   const [recipe, setRecipe] = useState<Recipe | null>(null)
+  // Deleting takes two taps: the first asks, the second deletes.
+  const [asking, setAsking] = useState<string | null>(null)
+  useEffect(() => {
+    if (!asking) return
+    const t = setTimeout(() => setAsking(null), 4000)
+    return () => clearTimeout(t)
+  }, [asking])
 
   if (!gig) return null
   // The host decides who can swap straight away. Everyone else suggests and votes.
@@ -47,6 +54,19 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
       if (!ok) return say('Only the host can swap this one now. Tap “Suggest it instead”.')
       say('Swapped in. 🎉')
       onClose()
+    } catch (err) {
+      say(oops(err))
+    }
+  }
+  const remove = async (id: string) => {
+    if (asking !== id) return setAsking(id)
+    setAsking(null)
+    try {
+      const ok = await write(
+        () => api.removeIdea(id, actor, hostPin || undefined),
+        (s) => ((s.ideas = s.ideas.filter((i) => i.id !== id)), s),
+      )
+      say(ok ? 'Idea deleted.' : 'Only whoever suggested it, or the host, can delete it.')
     } catch (err) {
       say(oops(err))
     }
@@ -98,6 +118,16 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
             {hostPin && (
               <button className="mini" onClick={() => swapIn(x.id)}>
                 Swap it in
+              </button>
+            )}
+            {(hostPin || lc(x.by, actor)) && (
+              <button
+                className={'mini del' + (asking === x.id ? ' red' : '')}
+                aria-label={asking === x.id ? `Tap again to delete “${x.text}”` : `Delete “${x.text}”`}
+                onClick={() => remove(x.id)}
+                onBlur={() => asking === x.id && setAsking(null)}
+              >
+                {asking === x.id ? 'Delete?' : <span aria-hidden="true">✕</span>}
               </button>
             )}
           </div>

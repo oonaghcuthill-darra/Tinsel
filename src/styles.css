@@ -119,6 +119,7 @@ main.page { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 18px 24px; pa
 .mini { flex: 0 0 auto; min-height: 44px; min-width: 44px; background: var(--card); border: 1.5px solid var(--line); border-radius: 99px; padding: 3px 12px; font-weight: 700; font-size: 14px }
 .mini.on { background: var(--green); border-color: var(--green); color: var(--on-green) }
 .mini.red { color: var(--accent-ink) }
+.mini.del { padding: 3px 10px }
 
 /* Shopping list */
 .sl { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 16px; cursor: pointer }
