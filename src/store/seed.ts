@@ -24,5 +24,6 @@ export function seedSnapshot(): Snapshot {
     extras: [],
     ideas: [],
     crew: [...s.crew],
+    settings: {},
   }
 }

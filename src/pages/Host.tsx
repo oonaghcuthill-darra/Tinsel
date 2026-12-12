@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { oops, useTinselCtx } from '../context'
 import { cleanName, joinNames, orderGigs, splitNames } from '../lib/names'
+import { isSpotifyLink, playlistId } from '../lib/spotify'
 import type { Block } from '../types'
 
 export function Host(props: { unlock: (pin: string) => Promise<boolean>; lock: () => void }) {
@@ -81,6 +82,9 @@ function HostTools({ lock }: { lock: () => void }) {
       </form>
       <p className="note">Separate names with commas or slashes. These show on the welcome screen and By person.</p>
 
+      <h3 className="grp">Spotify playlist</h3>
+      <PlaylistField saved={snap.settings.spotify_playlist ?? ''} onSave={(v, done) => run(() => api.hostSetSetting(hostPin, 'spotify_playlist', v), done)} say={say} />
+
       {blocks.map((b) => (
         <section key={b.id} aria-label={'Gigs at ' + b.name}>
           <h3 className="grp">{b.name}</h3>
@@ -123,5 +127,37 @@ function BlockRow({ block, onSave }: { block: Block; onSave: (b: Block) => void 
         Save
       </button>
     </form>
+  )
+}
+
+function PlaylistField({ saved, onSave, say }: { saved: string; onSave: (v: string, done: string) => void; say: (m: string) => void }) {
+  const [link, setLink] = useState(saved)
+  const dirty = link.trim() !== saved
+  return (
+    <>
+      <form
+        className="addrow"
+        style={{ marginTop: 0 }}
+        onSubmit={(e) => {
+          e.preventDefault()
+          const v = link.trim()
+          if (v && !isSpotifyLink(v)) return say('That doesn’t look like a Spotify link.')
+          onSave(v, v ? 'Playlist saved.' : 'Playlist removed.')
+        }}
+      >
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://open.spotify.com/playlist/…" aria-label="Spotify playlist invite link" inputMode="url" maxLength={300} />
+        <button className={'mini' + (dirty ? ' on' : '')} type="submit" disabled={!dirty}>
+          Save
+        </button>
+      </form>
+      <p className="note">
+        {saved
+          ? playlistId(saved)
+            ? '✓ Playlist found. Everyone can play it on the Playlist tab.'
+            : '✓ Saved. The add button works, but to show the player too, paste the full open.spotify.com link.'
+          : 'Nothing saved yet.'}{' '}
+        In Spotify, open the playlist, tap the add-person icon (Invite collaborators) and copy the link. If people say it stops working, make a fresh invite link and save it here. Clear the box and save to remove it.
+      </p>
+    </>
   )
 }

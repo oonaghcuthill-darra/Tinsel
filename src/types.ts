@@ -24,6 +24,8 @@ export type Snapshot = {
   extras: Extra[]
   ideas: Idea[]
   crew: string[]
+  /** Plan-wide settings, such as the Spotify playlist link. */
+  settings: Record<string, string>
 }
 
 export type GigDraft = Omit<Gig, 'id' | 'takenBy' | 'wasTitle' | 'position'> & {
@@ -59,4 +61,6 @@ export interface Api {
   hostAddItem(pin: string, gigId: string, text: string): Promise<boolean>
   hostRemoveItem(pin: string, itemId: string): Promise<boolean>
   hostSetCrew(pin: string, names: string[]): Promise<boolean>
+  /** Empty value clears the setting. */
+  hostSetSetting(pin: string, key: 'spotify_playlist', value: string): Promise<boolean>
 }

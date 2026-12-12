@@ -18,7 +18,7 @@ export function demoApi(): Api {
   function read(): Snapshot {
     try {
       const raw = localStorage.getItem(KEY)
-      if (raw) return JSON.parse(raw)
+      if (raw) return { settings: {}, ...JSON.parse(raw) }
     } catch {
       /* fall through */
     }
@@ -139,6 +139,16 @@ export function demoApi(): Api {
     async hostRemoveItem(pin, itemId) {
       if (!host(pin)) return false
       write((s) => (s.items = s.items.filter((i) => i.id !== itemId)))
+      return true
+    },
+    async hostSetSetting(pin, key, value) {
+      if (!host(pin)) return false
+      const v = value.trim()
+      if (v && !/^https:\/\/(open\.spotify\.com|spotify\.link)\/\S*$/.test(v)) throw new Error('That doesn’t look like a Spotify link')
+      write((s) => {
+        if (v) s.settings[key] = v
+        else delete s.settings[key]
+      })
       return true
     },
     async hostSetCrew(pin, names) {

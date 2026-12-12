@@ -77,3 +77,34 @@ begin
   assert not public.host_check('candy-cane-42'), 'not throttled';
 end $$;
 reset role;
+
+-- Settings (second migration)
+set role anon;
+do $$
+declare t text;
+begin
+  assert not public.host_set_setting('wrong', 'spotify_playlist', 'https://open.spotify.com/playlist/abc'), 'bad pin saved setting';
+  begin update public.settings set value = 'x'; raise exception 'direct settings write allowed';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select tinsel_private.set_host_pin('candy-cane-42');
+delete from tinsel_private.host_failures;
+set role anon;
+do $$
+declare t text;
+begin
+  assert public.host_set_setting('candy-cane-42', 'spotify_playlist', ' https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc&pt=def '), 'save playlist';
+  select value into t from public.settings where key = 'spotify_playlist';
+  assert t = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc&pt=def', 'saved value ' || t;
+  assert public.host_set_setting('candy-cane-42', 'spotify_playlist', 'https://spotify.link/AbC123'), 'short link';
+  begin perform public.host_set_setting('candy-cane-42', 'spotify_playlist', 'https://evil.example/playlist'); raise exception 'non-Spotify link allowed';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.host_set_setting('candy-cane-42', 'spotify_playlist', 'javascript:alert(1)'); raise exception 'script link allowed';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.host_set_setting('candy-cane-42', 'other', 'x'); raise exception 'unknown key allowed';
+  exception when invalid_parameter_value then null; end;
+  assert public.host_set_setting('candy-cane-42', 'spotify_playlist', ''), 'clear';
+  assert not exists (select 1 from public.settings), 'not cleared';
+end $$;
+reset role;

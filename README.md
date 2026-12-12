@@ -22,8 +22,8 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor**, paste in `supabase/migrations/20261211000000_tinsel.sql` and run it.
-3. Paste in `supabase/seed.sql` and run it. This loads the 27 gigs, 5 time blocks and the crew.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`.
+3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
    select tinsel_private.set_host_pin('pick-a-long-pin');
@@ -43,6 +43,15 @@ That means seed changes never reach a live database on their own. When the live 
 4. Deploy. Every push to `main` redeploys.
 
 `vercel.json` sends every route to the app and adds `noindex` headers, so the link stays out of search engines.
+
+## The Chrissy playlist
+
+The Playlist tab uses a collaborative Spotify playlist, so there's no Spotify app or API key to set up.
+
+1. In Spotify, make the playlist, tap the add-person icon (**Invite collaborators**) and copy the link.
+2. In Tinsel host tools, paste it under **Spotify playlist** and save.
+
+Guests get an **Add songs in Spotify** button and a player. Free and Premium accounts can both add songs. Paste the full `open.spotify.com` link to get the player; a `spotify.link` short link only gives the button. If the invite stops working, make a fresh one and save it again.
 
 ## Sharing
 
@@ -69,4 +78,4 @@ npm run build            # type-check and build
 ./scripts/test-db.sh     # schema, security rules and host functions, against a local Postgres
 ```
 
-`test-db.sh` needs a local Postgres you can create databases in. It stubs the Supabase roles and runs the migration and seed twice to prove they're re-runnable.
+`test-db.sh` needs a local Postgres you can create databases in. It stubs the Supabase roles and runs every migration and the seed twice to prove they're re-runnable.
