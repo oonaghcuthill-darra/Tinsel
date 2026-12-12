@@ -54,6 +54,8 @@ export interface Api {
   removeExtra(id: string, person: string): Promise<void>
   addIdea(gigId: string, text: string, emoji: string | null, by: string, recipe?: Recipe | null): Promise<void>
   toggleVote(ideaId: string, voter: string): Promise<void>
+  /** Swap the gig straight away, if the host's swap setting allows this person. Resolves false when it doesn't. */
+  swapNow(gigId: string, text: string, emoji: string | null, by: string, recipe: Recipe | null, pin?: string): Promise<boolean>
 
   /** Host-only calls. Each resolves false when the PIN is wrong. */
   hostCheck(pin: string): Promise<boolean>
@@ -66,5 +68,8 @@ export interface Api {
   hostRemoveItem(pin: string, itemId: string): Promise<boolean>
   hostSetCrew(pin: string, names: string[]): Promise<boolean>
   /** Empty value clears the setting. */
-  hostSetSetting(pin: string, key: 'spotify_playlist', value: string): Promise<boolean>
+  hostSetSetting(pin: string, key: 'spotify_playlist' | 'swap_mode', value: string): Promise<boolean>
 }
+
+/** Who can swap a gig straight away. Everyone else suggests and votes. */
+export type SwapMode = 'host' | 'owners' | 'everyone'

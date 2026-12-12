@@ -79,6 +79,22 @@ export function demoApi(): Api {
       })
     },
     hostCheck: async (pin) => host(pin),
+    async swapNow(gigId, text, emoji, by, recipe, pin) {
+      const g = gig(gigId)
+      if (!g) throw new Error('No such gig')
+      const mode = state.settings.swap_mode ?? 'host'
+      if (!(mode === 'everyone' || (mode === 'owners' && g.takenBy && lc(g.takenBy, by)) || (pin && host(pin)))) return false
+      write((s) => {
+        const x = s.gigs.find((i) => i.id === gigId)!
+        x.wasTitle = x.wasTitle || x.title
+        x.title = text
+        if (emoji) x.emoji = emoji
+        x.recipe = recipe
+        s.ideas = s.ideas.filter((i) => i.gigId !== gigId)
+        s.items = s.items.filter((i) => i.gigId !== gigId)
+      })
+      return true
+    },
     async hostSwapIn(pin, ideaId) {
       if (!host(pin)) return false
       write((s) => {
@@ -145,7 +161,8 @@ export function demoApi(): Api {
     async hostSetSetting(pin, key, value) {
       if (!host(pin)) return false
       const v = value.trim()
-      if (v && !/^https:\/\/(open\.spotify\.com|spotify\.link)\/\S*$/.test(v)) throw new Error('That doesn’t look like a Spotify link')
+      if (key === 'spotify_playlist' && v && !/^https:\/\/(open\.spotify\.com|spotify\.link)\/\S*$/.test(v)) throw new Error('That doesn’t look like a Spotify link')
+      if (key === 'swap_mode' && v && !['host', 'owners', 'everyone'].includes(v)) throw new Error('Unknown swap setting')
       write((s) => {
         if (v) s.settings[key] = v
         else delete s.settings[key]

@@ -17,8 +17,11 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
   const [recipe, setRecipe] = useState<Recipe | null>(null)
 
   if (!gig) return null
+  // The host decides who can swap straight away. Everyone else suggests and votes.
+  const mode = snap.settings.swap_mode ?? 'host'
+  const canSwap = !!hostPin || mode === 'everyone' || (mode === 'owners' && !!gig.takenBy && lc(gig.takenBy, actor))
 
-  const send = async (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault()
     const t = text.trim()
     if (!t) return
@@ -32,6 +35,18 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
         () => api.addIdea(gigId, t, em, actor, rc),
         (s) => (s.ideas.push({ id: 'tmp' + Date.now(), gigId, text: t, emoji: em, by: actor, createdAt: new Date().toISOString(), votes: [actor], recipe: rc }), s),
       )
+    } catch (err) {
+      say(oops(err))
+    }
+  }
+  const swapNow = async () => {
+    const t = text.trim()
+    if (!t) return
+    try {
+      const ok = await write(() => api.swapNow(gigId, t, glyph(emoji.trim()) || null, actor, recipe, hostPin || undefined))
+      if (!ok) return say('Only the host can swap this one now. Tap “Suggest it instead”.')
+      say('Swapped in. 🎉')
+      onClose()
     } catch (err) {
       say(oops(err))
     }
@@ -59,7 +74,7 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
   return (
     <Sheet label={'Swap idea for ' + gig.title} onClose={onClose}>
       <h2>Swap idea for: {gig.title}</h2>
-      <p>Not feeling it? Pitch something else and friends can back it with a thumbs up.</p>
+      <p>{canSwap ? 'Not feeling it? Swap it for something else, or suggest it and let friends vote.' : 'Not feeling it? Pitch something else and friends can back it with a thumbs up.'}</p>
       {ideas.map((x) => {
         const backed = x.votes.some((v) => lc(v, actor))
         return (
@@ -89,8 +104,8 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
         )
       })}
       {!ideas.length && <p className="sum">No swap ideas yet. Be the first.</p>}
-      {ideas.length > 0 && !hostPin && <p className="note">Oonst, the host, picks which ideas get swapped in.</p>}
-      <form onSubmit={send}>
+      {ideas.length > 0 && !canSwap && <p className="note">Oonst, the host, picks which ideas get swapped in.</p>}
+      <form onSubmit={canSwap ? (e) => (e.preventDefault(), swapNow()) : send}>
         <div className="emrow">
           <input value={emoji} onChange={(e) => setEmoji(glyph(e.target.value.trim()))} maxLength={12} placeholder="🙂" aria-label="Emoji, optional" />
           <div className="picks" role="group" aria-label="Quick emoji">
@@ -104,8 +119,13 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={40} placeholder="e.g. Bloody Marys" aria-label="Your idea" enterKeyHint="send" />
         {canHaveRecipe(gig) && <RecipeField name={text} value={recipe} onChange={setRecipe} onFound={(r) => !text.trim() && r.title && setText(dishName(r.title, 40))} />}
         <button className="go" type="submit" disabled={!text.trim()}>
-          Send idea
+          {canSwap ? 'Swap it in now' : 'Send idea'}
         </button>
+        {canSwap && (
+          <button className="x" type="button" onClick={send} disabled={!text.trim()}>
+            Suggest it instead
+          </button>
+        )}
       </form>
       <button className="x" onClick={onClose}>
         Close
