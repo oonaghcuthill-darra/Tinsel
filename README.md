@@ -22,7 +22,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`.
 3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
@@ -58,6 +58,19 @@ Guests get an **Add songs in Spotify** button and a player. Free and Premium acc
 Food and drink gigs can carry a recipe. Paste a link from a recipe site when editing a gig (host) or suggesting a swap (anyone), and Tinsel reads the ingredients and method. Guests tap **📖 Recipe** on the card and it flips over to show them, with a link back to the site. Swapping an idea in brings its recipe with it.
 
 `api/recipe.ts` does the reading. Vercel runs it as a serverless function, and `npm run dev` and `npm run preview` serve the same code locally. It reads the schema.org recipe data most recipe sites publish for search engines, and only ever fetches public web pages. If a site can't be read, you can still save just the link.
+
+### Find a recipe from the name
+
+Type a dish (say Chimichurri) and tap **Find a recipe**. Claude searches the web for recipe pages, then the same reader parses them, so the ingredients and method always come from a real page, with a link back to it. If none of the pages can be read, Tinsel keeps the best link.
+
+To switch it on:
+
+1. Create an API key at console.anthropic.com. Set a monthly spend limit on its workspace while you're there.
+2. In Vercel, add it under **Settings → Environment Variables** as `ANTHROPIC_API_KEY` (Production). No `VITE_` prefix: it must never reach the browser.
+3. Run `supabase/migrations/20261214000000_recipe_search.sql` in the Supabase SQL Editor. It allows 30 searches a day.
+4. Redeploy.
+
+Each dish is only searched once: the answer is cached by Vercel for a month. Without the key, the button explains that search isn't switched on and pasting a link still works.
 
 ## Sharing
 

@@ -6,7 +6,8 @@ import { createServer } from 'node:http'
 import { gzipSync } from 'node:zlib'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { lookup } from 'node:dns'
-import { checkUrl, fetchRecipe, isPrivateAddress, parseRecipe, RecipeError, safeLookup } from '../api/recipe.ts'
+import type Anthropic from '@anthropic-ai/sdk'
+import { checkUrl, cleanDish, fetchRecipe, findByName, isPrivateAddress, parseRecipe, RecipeError, safeLookup, searchRecipePages, type Create, type Recipe } from '../api/recipe.ts'
 
 let passed = 0
 const ok = (name: string, fn: () => void | Promise<void>) =>
@@ -99,6 +100,65 @@ await ok('Refuses links that are not public web pages', () => {
   for (const u of ['javascript:alert(1)', 'ftp://a.com/x', 'file:///etc/passwd', 'http://127.0.0.1/', 'http://[::1]/', 'http://localhost/', 'https://user:pw@a.com/', 'https://a.com:8080/', 'https://printer.local/', 'not a link'])
     assert.throws(() => checkUrl(u), RecipeError, u)
   assert.equal(checkUrl(' https://www.recipetineats.com/chimichurri/ ').hostname, 'www.recipetineats.com')
+})
+
+// Finding a recipe from a name, with Claude played by canned replies.
+const reply = (stop: string, content: unknown[]) => ({ stop_reason: stop, content }) as unknown as Anthropic.Beta.BetaMessage
+const results = (...urls: string[]) => ({ type: 'web_search_tool_result', tool_use_id: 's', content: urls.map((url) => ({ type: 'web_search_result', url, title: 'Title of ' + url, encrypted_content: '', page_age: null })) })
+const pick = (...urls: string[]) => ({ type: 'tool_use', id: 't', name: 'pick_recipe_pages', input: { urls } })
+const claude = (...replies: Anthropic.Beta.BetaMessage[]) => {
+  const sent: Anthropic.Beta.MessageCreateParamsNonStreaming[] = []
+  const create: Create = async (p) => (sent.push(structuredClone(p)), replies.shift()!)
+  return { create, sent }
+}
+const recipe = (url: string, n = 3): Recipe => ({ url, title: 'R', site: 's', serves: null, ingredients: Array(n).fill('x'), steps: [] })
+
+await ok('Tidies a dish name into one search', () => {
+  assert.equal(cleanDish('  Chimichurri!!  Sauce '), 'chimichurri sauce')
+  assert.equal(cleanDish('Mum’s <b>Pav</b>'), 'mum’s b pav b')
+  assert.equal(cleanDish('x'.repeat(90)).length, 60)
+})
+
+await ok('Keeps only picked pages that the search really returned', async () => {
+  const c = claude(reply('tool_use', [results('https://www.a.com/chimi/', 'https://b.com/c'), pick('https://a.com/chimi', 'https://made-up.com/x', 'https://b.com/c#top')]))
+  const pages = await searchRecipePages('chimichurri', c.create)
+  assert.deepEqual(pages.map((p) => p.url), ['https://www.a.com/chimi/', 'https://b.com/c'])
+  const req = c.sent[0]
+  assert.equal(req.model, 'claude-opus-5-5')
+  assert.equal(req.messages[0].content, 'Dish: chimichurri')
+  assert.ok(req.tools?.some((t) => 'type' in t && t.type === 'web_search_20260318' && t.max_uses === 3))
+  assert.ok(!('tool_choice' in req))
+})
+
+await ok('Carries on after a paused search, and gives up on a refusal', async () => {
+  const c = claude(reply('pause_turn', [results('https://a.com/1')]), reply('tool_use', [pick('https://a.com/1')]))
+  assert.deepEqual((await searchRecipePages('pav', c.create)).map((p) => p.url), ['https://a.com/1'])
+  assert.equal(c.sent.length, 2)
+  assert.equal(c.sent[1].messages.length, 2)
+  assert.equal(c.sent[1].messages[1].role, 'assistant')
+  assert.deepEqual(await searchRecipePages('pav', claude(reply('refusal', [])).create), [])
+  assert.deepEqual(await searchRecipePages('pav', claude(reply('end_turn', [results('https://a.com/1')])).create), [])
+})
+
+await ok('Uses the best page that reads, or keeps the link', async () => {
+  const pages = [{ url: 'https://a.com/1', title: 'One | A Site' }, { url: 'https://b.com/2', title: 'Two &amp; more' }]
+  const claim = async () => true
+  const read = async (u: string) => (u.includes('a.com') ? Promise.reject(new RecipeError('blocked')) : recipe(u))
+  assert.equal((await findByName('Pav', { search: async () => pages, read, claim })).url, 'https://b.com/2')
+  const none = await findByName('Pav', { search: async () => pages, read: async () => Promise.reject(new Error('x')), claim })
+  assert.deepEqual([none.url, none.title, none.site, none.ingredients.length], ['https://a.com/1', 'One', 'a.com', 0])
+  const empty = await findByName('Pav', { search: async () => pages, read: async (u) => recipe(u, 0), claim })
+  assert.equal(empty.ingredients.length, 0)
+})
+
+await ok('Checks the name and the daily limit before searching', async () => {
+  let searched = 0
+  const search = async () => (searched++, [])
+  const read = async (u: string) => recipe(u)
+  await assert.rejects(findByName('!!', { search, read, claim: async () => true }), /Type the name/)
+  await assert.rejects(findByName('Pav', { search, read, claim: async () => false }), /all its recipe searches/)
+  assert.equal(searched, 0)
+  await assert.rejects(findByName('Pav', { search, read, claim: async () => true }), /Couldn’t find a recipe for that/)
 })
 
 // Fetching through a local server. Root only: needs port 80 and /etc/hosts.

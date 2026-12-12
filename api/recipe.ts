@@ -2,6 +2,11 @@
 // Reads a recipe page and returns its ingredients and method. Most recipe sites
 // publish these as schema.org Recipe data (JSON-LD) for search engines, which is
 // what this reads. It only ever returns the parsed recipe, never the page itself.
+//
+// GET /api/recipe?name=<dish>
+// Finds a recipe page for a dish: Claude searches the web, then the same reader
+// parses what it found. The ingredients always come from a real recipe page.
+import Anthropic from '@anthropic-ai/sdk'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -288,6 +293,143 @@ export async function fetchRecipe(raw: string, lookup: typeof safeLookup = safeL
 }
 
 // ---------------------------------------------------------------------------
+// Finding a recipe from a dish name
+
+/** "  Chimichurri!! " and "chimichurri" are the same search, and the same cache entry. */
+export function cleanDish(s: string): string {
+  return s
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}\s'’&,.()-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .slice(0, 60)
+}
+
+const sameUrl = (u: string) => {
+  try {
+    const x = new URL(u)
+    x.hash = ''
+    return (x.host.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '') + x.search).toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+export type Page = { url: string; title: string }
+export type Create = (p: Anthropic.Beta.MessageCreateParamsNonStreaming) => Promise<Anthropic.Beta.BetaMessage>
+
+const PICK = 'pick_recipe_pages'
+const SYSTEM = `You find recipe pages for a family Christmas lunch planner in Australia.
+Search the web for the dish the user names, then call ${PICK} with up to 3 pages from your search results, best first.
+Pick pages that are one recipe for that dish, not a round-up or list, from well-known recipe sites, each from a different website. Australian sites are welcome but not required.
+If the text is not a food or drink, call ${PICK} with an empty list.`
+
+/** Ask Claude to search for recipe pages. Only pages that came back from the search are kept. */
+export async function searchRecipePages(dish: string, create: Create): Promise<Page[]> {
+  const tools: Anthropic.Beta.BetaToolUnion[] = [
+    {
+      type: 'web_search_20260318',
+      name: 'web_search',
+      max_uses: 3,
+      allowed_callers: ['direct'],
+      user_location: { type: 'approximate', country: 'AU', timezone: 'Australia/Sydney' },
+    },
+    {
+      name: PICK,
+      description: 'Give the recipe pages you found, best first. Only use pages from your search results.',
+      strict: true,
+      input_schema: {
+        type: 'object',
+        properties: { urls: { type: 'array', items: { type: 'string' }, description: 'Up to 3 recipe page links, best first.' } },
+        required: ['urls'],
+        additionalProperties: false,
+      },
+    },
+  ]
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: `Dish: ${dish}` }]
+  const found = new Map<string, Page>()
+  for (let turn = 0; turn < 4; turn++) {
+    const r = await create({
+      model: 'claude-opus-5-5',
+      max_tokens: 8000,
+      output_config: { effort: 'low' },
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: SYSTEM,
+      tools,
+      messages,
+    })
+    for (const b of r.content)
+      if (b.type === 'web_search_tool_result' && Array.isArray(b.content))
+        for (const x of b.content) if (!found.has(sameUrl(x.url))) found.set(sameUrl(x.url), { url: x.url, title: x.title })
+    // The search can pause a long turn. Send it back as it is and it carries on.
+    if (r.stop_reason === 'pause_turn') {
+      messages.push({ role: 'assistant', content: r.content })
+      continue
+    }
+    if (r.stop_reason === 'refusal') return []
+    const pick = r.content.find((b) => b.type === 'tool_use' && b.name === PICK)
+    const urls = pick && pick.type === 'tool_use' ? (pick.input as { urls?: unknown }).urls : null
+    const picked = (Array.isArray(urls) ? urls : []).flatMap((u) => (typeof u === 'string' && found.has(sameUrl(u)) ? [found.get(sameUrl(u))!] : []))
+    return picked.slice(0, 3)
+  }
+  return []
+}
+
+/** Counts a search against today's limit. True when there's room. */
+export async function claimSearch(env = process.env): Promise<boolean> {
+  const base = env.VITE_SUPABASE_URL ?? env.SUPABASE_URL
+  const key = env.VITE_SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY
+  if (!base || !key) return !env.VERCEL // Demo mode on your own computer has no database to count in.
+  const r = await fetch(base.replace(/\/+$/, '') + '/rest/v1/rpc/claim_recipe_search', {
+    method: 'POST',
+    headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!r.ok) throw new RecipeError('Recipe search isn’t set up yet. Paste a recipe link instead.', 503)
+  return (await r.json()) === true
+}
+
+export type FindDeps = { search: (dish: string) => Promise<Page[]>; read: (url: string) => Promise<Recipe>; claim: () => Promise<boolean> }
+
+/** Search, then read the pages found in parallel. The best page that reads wins. */
+export async function findByName(name: string, deps: FindDeps): Promise<Recipe> {
+  const dish = cleanDish(name)
+  if (dish.replace(/[^\p{L}]/gu, '').length < 2) throw new RecipeError('Type the name of a dish first.', 400)
+  if (!(await deps.claim())) throw new RecipeError('Tinsel has done all its recipe searches for today. Paste a recipe link instead.', 429)
+  const pages = await deps.search(dish)
+  if (!pages.length) throw new RecipeError('Couldn’t find a recipe for that. Try another name, or paste a link.', 404)
+  const read = await Promise.allSettled(pages.map((p) => deps.read(p.url)))
+  for (const r of read) if (r.status === 'fulfilled' && (r.value.ingredients.length || r.value.steps.length)) return r.value
+  // None could be read, so keep the best link. The card says the recipe is on the website.
+  // Search titles often end with the site name: "Chimichurri | RecipeTin Eats".
+  return { url: pages[0].url, title: tidy(pages[0].title, 200).replace(/\s+[|–-]\s+[^|–-]+$/, '').slice(0, 120), site: siteName(pages[0].url), serves: null, ingredients: [], steps: [] }
+}
+
+function claudeCreate(): Create {
+  const key = process.env.ANTHROPIC_API_KEY
+  if (!key) throw new RecipeError('Recipe search isn’t switched on. Paste a recipe link instead.', 503)
+  const client = new Anthropic({ apiKey: key, timeout: 40_000, maxRetries: 1 })
+  return (p) => client.beta.messages.create(p)
+}
+
+async function byName(name: string): Promise<Recipe> {
+  const create = claudeCreate()
+  try {
+    return await findByName(name, { search: (d) => searchRecipePages(d, create), read: (u) => fetchRecipe(u), claim: () => claimSearch() })
+  } catch (e) {
+    if (e instanceof RecipeError) throw e
+    if (e instanceof Anthropic.RateLimitError) throw new RecipeError('Recipe search is busy. Try again in a minute.', 503)
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
+      throw new RecipeError('Recipe search isn’t set up right. Paste a recipe link instead.', 503)
+    console.error('recipe search', e)
+    throw new RecipeError('Recipe search didn’t work. Try again, or paste a link.', 502)
+  }
+}
+
+// ---------------------------------------------------------------------------
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   const send = (status: number, body: unknown, cache = 'no-store') => {
@@ -298,10 +440,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(JSON.stringify(body))
   }
   if (req.method !== 'GET') return send(405, { error: 'Use GET.' })
-  const link = new URL(req.url ?? '/', 'http://x').searchParams.get('url')
-  if (!link) return send(400, { error: 'Paste a recipe link.' })
+  const q = new URL(req.url ?? '/', 'http://x').searchParams
+  const name = q.get('name')
+  const link = q.get('url')
+  if (name === null && !link) return send(400, { error: 'Paste a recipe link.' })
   try {
-    const recipe = await fetchRecipe(link)
+    // A dish name always gives the same answer, so a search is cached for a month and only paid for once.
+    if (name !== null) return send(200, { recipe: await byName(name) }, 'public, max-age=0, s-maxage=2592000, stale-while-revalidate=604800')
+    const recipe = await fetchRecipe(link!)
     // Recipes don't change often: let Vercel's cache answer repeats for a day.
     send(200, { recipe }, 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800')
   } catch (e) {

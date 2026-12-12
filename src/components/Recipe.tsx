@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isWebLink, linkOnly, lookupRecipe, servesLabel } from '../lib/recipe'
+import { findRecipe, isWebLink, linkOnly, lookupRecipe, searchable, servesLabel } from '../lib/recipe'
 import type { Recipe } from '../types'
 
 /** Ingredients, method and a link back to where the recipe came from. */
@@ -36,12 +36,29 @@ export function RecipeView({ r }: { r: Recipe }) {
   )
 }
 
-/** Paste a recipe link and Tinsel reads it. Shows what it found, or lets you keep just the link. */
-export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe | null) => void; onFound?: (r: Recipe) => void }) {
+/** Find a recipe from the dish name, or paste a link, and Tinsel reads it. Shows what it found, or lets you keep just the link. */
+export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe | null) => void; onFound?: (r: Recipe) => void; name?: string }) {
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
+  const [searching, setSearching] = useState(false)
   const [error, setError] = useState('')
   const r = props.value
+  const name = (props.name ?? '').trim()
+
+  const search = async () => {
+    if (!searchable(name)) return
+    setSearching(true)
+    setError('')
+    try {
+      const found = await findRecipe(name)
+      props.onChange(found)
+      props.onFound?.(found)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Recipe search didn’t work. Try again, or paste a link.')
+    } finally {
+      setSearching(false)
+    }
+  }
 
   const get = async () => {
     const l = link.trim()
@@ -81,8 +98,13 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
 
   return (
     <div className="rf">
+      {searchable(name) && (
+        <button type="button" className="rf-find" onClick={search} disabled={searching || busy} aria-describedby="rf-msg">
+          <span aria-hidden="true">🔎</span> {searching ? 'Searching recipe sites…' : `Find a recipe for “${name}”`}
+        </button>
+      )}
       <label className="field">
-        <span>Recipe link (optional)</span>
+        <span>{searchable(name) ? 'Or paste a recipe link' : 'Recipe link (optional)'}</span>
         <div className="addrow" style={{ marginTop: 0 }}>
           <input
             type="url"
@@ -94,12 +116,12 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
             aria-describedby="rf-msg"
             aria-invalid={!!error}
           />
-          <button type="button" className={'mini' + (link.trim() ? ' on' : '')} onClick={get} disabled={busy || !link.trim()}>
+          <button type="button" className={'mini' + (link.trim() ? ' on' : '')} onClick={get} disabled={busy || searching || !link.trim()}>
             {busy ? 'Reading…' : 'Get recipe'}
           </button>
         </div>
       </label>
-      <p id="rf-msg" className="note" role={error ? 'alert' : undefined}>
+      <p id="rf-msg" className="note" role={error ? 'alert' : 'status'}>
         {error ? (
           <>
             {error}{' '}
@@ -109,6 +131,8 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
               </button>
             )}
           </>
+        ) : searching ? (
+          'This can take up to half a minute.'
         ) : (
           'Tinsel reads the ingredients and method, so everyone can see them on the card.'
         )}
