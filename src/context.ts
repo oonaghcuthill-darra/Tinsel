@@ -13,6 +13,8 @@ export type Ctx = {
   write: <T>(fn: () => Promise<T>, optimistic?: (s: Snapshot) => Snapshot) => Promise<T>
   say: (msg: string) => void
   openSwap: (gigId: string) => void
+  /** Go to this gig's card on the Gigs page. */
+  openGig: (gigId: string) => void
   openEditor: (gigId: string | null, blockId?: string) => void
   mode: Api['mode']
 }
