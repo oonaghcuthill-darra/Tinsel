@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview",
-    "seed:sql": "node scripts/build-seed-sql.mjs"
+    "seed:sql": "node scripts/build-seed-sql.mjs",
+    "test:recipe": "node scripts/test-recipe.ts"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^5.3.1",
@@ -16,6 +17,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { oops, useTinselCtx } from '../context'
 import { glyph, lc } from '../lib/names'
+import { canHaveRecipe, dishName } from '../lib/recipe'
+import type { Recipe } from '../types'
+import { RecipeField, RecipeView } from './Recipe'
 import { Sheet } from './Sheet'
 
 const PICKS = ['🍷', '🍹', '🥃', '🍸', '🍾', '🍺', '🥗', '🍰', '🎲', '🎁']
@@ -11,6 +14,7 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
   const ideas = snap.ideas.filter((x) => x.gigId === gigId).sort((a, b) => b.votes.length - a.votes.length || a.createdAt.localeCompare(b.createdAt))
   const [emoji, setEmoji] = useState('')
   const [text, setText] = useState('')
+  const [recipe, setRecipe] = useState<Recipe | null>(null)
 
   if (!gig) return null
 
@@ -19,12 +23,14 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
     const t = text.trim()
     if (!t) return
     const em = glyph(emoji.trim()) || null
+    const rc = recipe
     setText('')
     setEmoji('')
+    setRecipe(null)
     try {
       await write(
-        () => api.addIdea(gigId, t, em, actor),
-        (s) => (s.ideas.push({ id: 'tmp' + Date.now(), gigId, text: t, emoji: em, by: actor, createdAt: new Date().toISOString(), votes: [actor] }), s),
+        () => api.addIdea(gigId, t, em, actor, rc),
+        (s) => (s.ideas.push({ id: 'tmp' + Date.now(), gigId, text: t, emoji: em, by: actor, createdAt: new Date().toISOString(), votes: [actor], recipe: rc }), s),
       )
     } catch (err) {
       say(oops(err))
@@ -64,6 +70,12 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
                 {x.text}
               </b>
               <small>from {x.by}</small>
+              {x.recipe && (
+                <details className="rv-idea">
+                  <summary>📖 {x.recipe.ingredients.length ? `Recipe · ${x.recipe.ingredients.length} ingredients` : 'Recipe link'}</summary>
+                  <RecipeView r={x.recipe} />
+                </details>
+              )}
             </div>
             <button className={'mini' + (backed ? ' on' : '')} aria-pressed={backed} aria-label={`Back this idea. ${x.votes.length} so far.`} onClick={() => vote(x.id)}>
               👍 {x.votes.length}
@@ -90,6 +102,7 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
           </div>
         </div>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={40} placeholder="e.g. Bloody Marys" aria-label="Your idea" enterKeyHint="send" />
+        {canHaveRecipe(gig) && <RecipeField value={recipe} onChange={setRecipe} onFound={(r) => !text.trim() && r.title && setText(dishName(r.title, 40))} />}
         <button className="go" type="submit" disabled={!text.trim()}>
           Send idea
         </button>

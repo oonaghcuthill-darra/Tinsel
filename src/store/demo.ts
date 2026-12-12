@@ -68,8 +68,8 @@ export function demoApi(): Api {
     async removeExtra(eid) {
       write((s) => (s.extras = s.extras.filter((x) => x.id !== eid)))
     },
-    async addIdea(gigId, text, emoji, by) {
-      write((s) => s.ideas.push({ id: id(), gigId, text, emoji, by, createdAt: new Date().toISOString(), votes: [by] }))
+    async addIdea(gigId, text, emoji, by, recipe) {
+      write((s) => s.ideas.push({ id: id(), gigId, text, emoji, by, createdAt: new Date().toISOString(), votes: [by], recipe: recipe ?? null }))
     },
     async toggleVote(ideaId, voter) {
       write((s) => {
@@ -88,6 +88,7 @@ export function demoApi(): Api {
         g.wasTitle = g.wasTitle || g.title
         g.title = x.text
         if (x.emoji) g.emoji = x.emoji
+        g.recipe = x.recipe ?? null
         s.ideas = s.ideas.filter((i) => i.gigId !== g.id)
         s.items = s.items.filter((i) => i.gigId !== g.id)
       })

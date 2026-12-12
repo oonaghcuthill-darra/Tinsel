@@ -32,6 +32,7 @@ export function Plan() {
                       {g.emoji} {g.title}
                     </b>
                     {g.wasTitle && <small>was {g.wasTitle}</small>}
+                    {g.recipe && <small>📖 Has a recipe</small>}
                     {top && (
                       <small>
                         💡 {top.emoji ? top.emoji + ' ' : ''}

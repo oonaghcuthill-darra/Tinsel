@@ -4,6 +4,7 @@ import { burst } from '../components/confetti'
 import { Slider } from '../components/Slider'
 import { isMe, joinNames, lc, orderGigs, suggestedForMe } from '../lib/names'
 import { reducedMotion } from '../lib/local'
+import { RecipeView } from '../components/Recipe'
 import type { Gig } from '../types'
 
 export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: number }) {
@@ -15,6 +16,9 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
   const idx = Math.min(props.idx, Math.max(0, gigs.length - 1))
   const gig = gigs[idx]
   const firstJump = useRef(true)
+  // A card showing its recipe takes over the counter and slider's space.
+  const [reading, setReading] = useState(false)
+  useEffect(() => setReading(false), [idx])
 
   // Land on the current card without animating when the page opens or resizes.
   const idxRef = useRef(idx)
@@ -78,7 +82,7 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
     )
 
   return (
-    <main className="gigs" aria-label="Gigs">
+    <main className={'gigs' + (reading ? ' reading' : '')} aria-label="Gigs">
       <nav id="tabs" aria-label="Run sheet" ref={tabs}>
         {blocks.map((b) => {
           const first = gigs.findIndex((g) => g.blockId === b.id)
@@ -94,25 +98,61 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
       <div id="deck" ref={deck} onScroll={onScroll} onKeyDown={onKey} tabIndex={0} aria-label="Christmas Day gigs. Use the arrow keys to move between gigs." aria-roledescription="carousel">
         {gigs.map((g, i) => (
           <section className="slide" key={g.id} aria-roledescription="slide" aria-label={`${i + 1} of ${gigs.length}`} aria-hidden={i !== idx} inert={i !== idx}>
-            <GigCard gig={g} me={me} />
+            <GigCard gig={g} me={me} active={i === idx} onReading={setReading} />
           </section>
         ))}
       </div>
-      <div id="dots" aria-live="polite">
+      <div id="dots" aria-live="polite" inert={reading}>
         {idx + 1} of {gigs.length}
       </div>
-      <div id="dock">{gig && <Dock key={gig.id + ':' + (gig.takenBy ?? '')} gig={gig} />}</div>
+      <div id="dock" inert={reading}>{gig && <Dock key={gig.id + ':' + (gig.takenBy ?? '')} gig={gig} />}</div>
     </main>
   )
 }
 
-function GigCard({ gig: g, me }: { gig: Gig; me: string }) {
+function GigCard({ gig: g, me, active, onReading }: { gig: Gig; me: string; active: boolean; onReading: (on: boolean) => void }) {
   const { snap, openSwap, hostPin, openEditor } = useTinselCtx()
   const b = snap.blocks.find((x) => x.id === g.blockId)
   const mine = suggestedForMe(me, g)
   const ideas = snap.ideas.filter((x) => x.gigId === g.id).length
-  return (
-    <article className={'card' + (g.takenBy ? ' taken' : '')}>
+  const r = g.recipe
+  // The back of the card holds the recipe. Swiping away turns it face up again.
+  const [flipped, setFlipped] = useState(false)
+  // While it flips, the card grows down into the counter and slider's space so the
+  // recipe is easier to read. null means its natural height.
+  const [height, setHeight] = useState<number | string | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const frontHeight = useRef(0)
+  const flippedRef = useRef(false)
+  flippedRef.current = flipped
+  const toBack = useRef<HTMLButtonElement>(null)
+  const toFront = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (active) return
+    setFlipped(false)
+    setHeight(null)
+  }, [active])
+  const flip = (on: boolean) => {
+    const el = box.current
+    if (el) {
+      if (on) {
+        frontHeight.current = el.offsetHeight
+        // Start from the current height so the change animates, then fill the slide.
+        setHeight(frontHeight.current)
+        requestAnimationFrame(() => requestAnimationFrame(() => setHeight('100%')))
+      } else {
+        setHeight(reducedMotion() ? null : frontHeight.current)
+        // Back to natural height once it has shrunk, even if no transition ran.
+        window.setTimeout(() => !flippedRef.current && setHeight(null), 650)
+      }
+    }
+    onReading(on)
+    flippedRef.current = on
+    setFlipped(on)
+    requestAnimationFrame(() => (on ? toFront : toBack).current?.focus({ preventScroll: true }))
+  }
+  const front = (
+    <article className={'card' + (g.takenBy ? ' taken' : '')} inert={flipped}>
       <span className="when">{b ? (b.startsAt ? `${b.startsAt} · ${b.name}` : `${b.name} · time TBC`) : 'Time TBC'}</span>
       <span className="sec">{g.group}</span>
       <div className="emo" aria-hidden="true">
@@ -120,7 +160,14 @@ function GigCard({ gig: g, me }: { gig: Gig; me: string }) {
       </div>
       <h2>{g.title}</h2>
       {g.detail && <p className="line">{g.detail}</p>}
-      <span className={'chip' + (mine ? ' you' : '')}>{mine ? 'Picked for you' : g.suggested.length ? 'Suggested: ' + joinNames(g.suggested) : 'Up for grabs'}</span>
+      <div className="chiprow">
+        <span className={'chip' + (mine ? ' you' : '')}>{mine ? 'Picked for you' : g.suggested.length ? 'Suggested: ' + joinNames(g.suggested) : 'Up for grabs'}</span>
+        {r && (
+          <button className="recipe-btn" ref={toBack} onClick={() => flip(true)} aria-label={`See the recipe for ${g.title}`}>
+            📖 Recipe
+          </button>
+        )}
+      </div>
       {g.takenBy && <div className="stamp">{isMe(me, g.takenBy) ? 'You’re on it' : 'Locked in: ' + g.takenBy}</div>}
       <button className="swap" onClick={() => openSwap(g.id)}>
         {ideas ? `💡 ${ideas} swap idea${ideas > 1 ? 's' : ''}` : '💡 Suggest a swap'}
@@ -133,6 +180,26 @@ function GigCard({ gig: g, me }: { gig: Gig; me: string }) {
         </div>
       )}
     </article>
+  )
+  if (!r) return front
+  return (
+    <div
+      ref={box}
+      className={'flipper' + (flipped ? ' on' : '') + (height !== null ? ' sized' : '')}
+      style={height !== null ? { height } : undefined}
+      onTransitionEnd={(e) => e.target === e.currentTarget && e.propertyName === 'height' && !flipped && setHeight(null)}
+    >
+      {front}
+      <article className="card back" inert={!flipped} aria-label={'Recipe for ' + g.title}>
+        <div className="back-in">
+          <button className="mini" ref={toFront} onClick={() => flip(false)}>
+            ↩ Back to the gig
+          </button>
+          <h2>{r.title || g.title}</h2>
+          <RecipeView r={r} />
+        </div>
+      </article>
+    </div>
   )
 }
 

@@ -108,3 +108,51 @@ begin
   assert not exists (select 1 from public.settings), 'not cleared';
 end $$;
 reset role;
+
+-- Recipes (third migration)
+set role anon;
+do $$
+declare t text; n int; g text; r jsonb; i bigint;
+begin
+  select id into g from public.gigs where title = 'Fish';
+  -- A guest's swap idea with a recipe keeps only the known fields, trimmed
+  i := public.add_idea(g, 'Chimichurri', '🌿', 'Dee', jsonb_build_object(
+    'url', ' https://www.example.com/chimichurri ', 'title', 'Chimichurri', 'site', 'example.com', 'serves', '6',
+    'ingredients', jsonb_build_array('1 cup parsley', '  ', repeat('a', 250)), 'steps', jsonb_build_array('Chop.', 'Mix.'),
+    'evil', '<script>'));
+  select recipe into r from public.swap_ideas where id = i;
+  assert r ->> 'url' = 'https://www.example.com/chimichurri', 'url ' || (r ->> 'url');
+  assert not r ? 'evil', 'unknown key kept';
+  assert jsonb_array_length(r -> 'ingredients') = 2, 'blank ingredient kept';
+  assert char_length(r -> 'ingredients' ->> 1) = 200, 'long ingredient not trimmed';
+  assert r ->> 'serves' = '6', 'serves';
+  -- Long lists are capped
+  i := public.add_idea(g, 'Salsa verde', null, 'Paul', jsonb_build_object('url', 'https://example.com/sv',
+    'ingredients', (select jsonb_agg('item ' || x) from generate_series(1, 80) x),
+    'steps', (select jsonb_agg('step ' || x) from generate_series(1, 80) x)));
+  select jsonb_array_length(recipe -> 'ingredients') || '/' || jsonb_array_length(recipe -> 'steps') into t from public.swap_ideas where id = i;
+  assert t = '60/40', 'caps ' || t;
+  -- Bad links are refused, no link means no recipe, old four-argument calls still work
+  begin perform public.add_idea(g, 'Bad', null, 'Paul', '{"url":"javascript:alert(1)"}'); raise exception 'script link allowed';
+  exception when invalid_parameter_value then null; end;
+  i := public.add_idea(g, 'No link', null, 'Paul', '{"title":"x"}');
+  assert (select recipe from public.swap_ideas where id = i) is null, 'recipe without link kept';
+  perform public.add_idea(g, 'Plain idea', null, 'Paul');
+  -- Nobody writes recipes directly
+  begin update public.gigs set recipe = '{}' where id = g; raise exception 'direct recipe write allowed';
+  exception when insufficient_privilege then null; end;
+  -- Swapping in brings the recipe with it
+  assert public.host_swap_in('candy-cane-42', (select id from public.swap_ideas where text = 'Chimichurri')), 'swap in';
+  select title || '|' || (recipe ->> 'title') into t from public.gigs where id = g;
+  assert t = 'Chimichurri|Chimichurri', 'swap recipe ' || coalesce(t, 'null');
+  -- A save without a recipe key keeps it, null clears it, an object sets it
+  assert public.host_save_gig('candy-cane-42', jsonb_build_object('id', g, 'blockId', 'mains', 'title', 'Chimichurri', 'position', 1)), 'save';
+  assert (select recipe from public.gigs where id = g) is not null, 'recipe wiped by an older app';
+  assert public.host_save_gig('candy-cane-42', jsonb_build_object('id', g, 'blockId', 'mains', 'title', 'Chimichurri', 'position', 1, 'recipe', null)), 'clear';
+  assert (select recipe from public.gigs where id = g) is null, 'recipe not cleared';
+  assert public.host_save_gig('candy-cane-42', jsonb_build_object('id', g, 'blockId', 'mains', 'title', 'Chimichurri', 'position', 1,
+    'recipe', jsonb_build_object('url', 'https://example.com/c', 'ingredients', jsonb_build_array('Garlic')))), 'set';
+  select recipe -> 'ingredients' ->> 0 into t from public.gigs where id = g; assert t = 'Garlic', 'recipe not set';
+  assert not public.host_save_gig('wrong', jsonb_build_object('id', g, 'blockId', 'mains', 'title', 'X', 'recipe', null)), 'bad pin saved recipe';
+end $$;
+reset role;
