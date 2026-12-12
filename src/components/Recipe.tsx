@@ -80,16 +80,24 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
 
   if (r)
     return (
-      <div className="rf-got" role="status">
-        <span aria-hidden="true">📖</span>
-        <span className="ad">
-          <b>{r.title || 'Recipe link'}</b>
-          <small>
-            {r.site}
-            {r.ingredients.length ? ` · ${r.ingredients.length} ingredients` : ' · link only'}
-            {r.steps.length ? ` · ${r.steps.length} steps` : ''}
-          </small>
+      <div className="rf-got">
+        <span className="sr-only" role="status">
+          Recipe added: {r.title || 'recipe link'}
         </span>
+        <details className="rf-peek">
+          <summary>
+            <span aria-hidden="true">📖</span>
+            <span className="ad">
+              <b>{r.title || 'Recipe link'}</b>
+              <small>
+                {r.site}
+                {r.ingredients.length ? ` · ${r.ingredients.length} ingredients` : ' · link only'}
+                {r.steps.length ? ` · ${r.steps.length} steps` : ''}
+              </small>
+            </span>
+          </summary>
+          <RecipeView r={r} />
+        </details>
         <button type="button" className="mini" onClick={() => props.onChange(null)}>
           Remove
         </button>
