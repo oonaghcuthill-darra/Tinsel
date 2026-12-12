@@ -1,5 +1,6 @@
 import { useTinselCtx } from '../context'
 import { joinNames, kind, orderGigs } from '../lib/names'
+import { Weather } from '../components/Weather'
 
 export function Plan() {
   const { snap, openSwap } = useTinselCtx()
@@ -8,6 +9,7 @@ export function Plan() {
   const done = gigs.filter((g) => g.takenBy).length
   return (
     <main className="page" aria-label="Plan">
+      <Weather />
       <p className="sum">
         {done} of {gigs.length} locked in. Italic names are suggestions. Tap a row to suggest a swap.
       </p>
