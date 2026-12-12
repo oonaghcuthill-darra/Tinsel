@@ -15,6 +15,7 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
   const [emoji, setEmoji] = useState('')
   const [text, setText] = useState('')
   const [recipe, setRecipe] = useState<Recipe | null>(null)
+  const [finding, setFinding] = useState(false)
 
   if (!gig) return null
   // The host decides who can swap straight away. Everyone else suggests and votes.
@@ -117,12 +118,12 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
           </div>
         </div>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={40} placeholder="e.g. Bloody Marys" aria-label="Your idea" enterKeyHint="send" />
-        {canHaveRecipe(gig) && <RecipeField name={text} value={recipe} onChange={setRecipe} onFound={(r) => !text.trim() && r.title && setText(dishName(r.title, 40))} />}
-        <button className="go" type="submit" disabled={!text.trim()}>
-          {canSwap ? 'Swap it in now' : 'Send idea'}
+        {canHaveRecipe(gig) && <RecipeField name={text} onBusy={setFinding} value={recipe} onChange={setRecipe} onFound={(r) => !text.trim() && r.title && setText(dishName(r.title, 40))} />}
+        <button className="go" type="submit" disabled={!text.trim() || finding}>
+          {finding ? 'Finding the recipe…' : canSwap ? 'Swap it in now' : 'Send idea'}
         </button>
         {canSwap && (
-          <button className="x" type="button" onClick={send} disabled={!text.trim()}>
+          <button className="x" type="button" onClick={send} disabled={!text.trim() || finding}>
             Suggest it instead
           </button>
         )}

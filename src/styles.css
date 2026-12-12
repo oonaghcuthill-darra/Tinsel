@@ -225,6 +225,11 @@ textarea { border-radius: 18px; text-align: left; resize: vertical; min-height: 
 .rf .note { margin-top: 4px }
 .rf-find { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 2px 0 12px; padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--green); background: var(--green); color: var(--on-green); font-weight: 700; font-size: 15px; text-align: center }
 .rf-find:disabled { opacity: .7 }
+.rf-finding { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 8px 10px 8px 12px; margin-bottom: 12px }
+.rf-finding small { display: block; color: var(--muted) }
+.rf-spin { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--green-ink); animation: rf-spin .8s linear infinite }
+@keyframes rf-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .rf-spin { animation-duration: 3s } }
 .rf-got { display: flex; align-items: flex-start; gap: 8px; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 8px 10px 8px 12px; margin-bottom: 12px }
 .rf-peek { flex: 1; min-width: 0 }
 .rf-peek summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; border-radius: 10px }
