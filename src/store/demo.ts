@@ -79,6 +79,13 @@ export function demoApi(): Api {
       })
     },
     hostCheck: async (pin) => host(pin),
+    async removeIdea(ideaId, by, pin) {
+      const x = state.ideas.find((i) => i.id === ideaId)
+      if (!x) return true
+      if (!lc(x.by, by) && !(pin && host(pin))) return false
+      write((s) => (s.ideas = s.ideas.filter((i) => i.id !== ideaId)))
+      return true
+    },
     async swapNow(gigId, text, emoji, by, recipe, pin) {
       const g = gig(gigId)
       if (!g) throw new Error('No such gig')
