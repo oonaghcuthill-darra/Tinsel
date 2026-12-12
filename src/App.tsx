@@ -97,9 +97,15 @@ export function App() {
         say,
         mode,
         openSwap: setSwapFor,
+        openGig: (gigId) => {
+          const i = orderGigs(snap.blocks, snap.gigs).findIndex((g) => g.id === gigId)
+          if (i < 0) return
+          navigate('gigs')
+          goTo(i)
+        },
         openEditor: (gigId, blockId) => setEditing({ gigId, blockId }),
       },
-    [snap, me, hostPin, write, say, mode],
+    [snap, me, hostPin, write, say, mode, goTo],
   )
 
   const crewCount = snap ? `Crew ${snap.gigs.filter((g) => g.takenBy).length}/${snap.gigs.length}` : 'Crew'

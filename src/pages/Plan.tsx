@@ -3,7 +3,7 @@ import { joinNames, kind, orderGigs } from '../lib/names'
 import { Weather } from '../components/Weather'
 
 export function Plan() {
-  const { snap, openSwap } = useTinselCtx()
+  const { snap, openGig } = useTinselCtx()
   const gigs = orderGigs(snap.blocks, snap.gigs)
   const blocks = [...snap.blocks].sort((a, b) => a.position - b.position)
   const done = gigs.filter((g) => g.takenBy).length
@@ -11,7 +11,7 @@ export function Plan() {
     <main className="page" aria-label="Plan">
       <Weather />
       <p className="sum">
-        {done} of {gigs.length} locked in. Italic names are suggestions. Tap a row to suggest a swap.
+        {done} of {gigs.length} locked in. Italic names are suggestions. Tap a gig to see its card, take it or suggest a swap.
       </p>
       {blocks.map((b) => {
         const mine = gigs.filter((g) => g.blockId === b.id)
@@ -24,7 +24,7 @@ export function Plan() {
               const top = ideas[0]
               const who = g.takenBy ? '✓ ' + g.takenBy : g.suggested.length ? joinNames(g.suggested) : 'Open'
               return (
-                <button key={g.id} className="pr" onClick={() => openSwap(g.id)}>
+                <button key={g.id} className="pr" onClick={() => openGig(g.id)}>
                   <div className="pt">{i === 0 ? b.startsAt || 'TBC' : ''}</div>
                   <div className="pm">
                     <span className="pk">{kind(g)}</span>
