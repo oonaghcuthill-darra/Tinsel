@@ -156,3 +156,17 @@ begin
   assert not public.host_save_gig('wrong', jsonb_build_object('id', g, 'blockId', 'mains', 'title', 'X', 'recipe', null)), 'bad pin saved recipe';
 end $$;
 reset role;
+
+-- Recipe searches: 30 a day, then no more
+set role anon;
+do $$
+declare n int := 0;
+begin
+  for i in 1..35 loop
+    if public.claim_recipe_search() then n := n + 1; end if;
+  end loop;
+  assert n = 30, 'daily search limit ' || n;
+  begin perform count(*) from tinsel_private.recipe_search_days; raise exception 'search counts readable';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;

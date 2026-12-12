@@ -222,6 +222,8 @@ textarea { border-radius: 18px; text-align: left; resize: vertical; min-height: 
 .rv-idea summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--green) }
 .rf { text-align: left }
 .rf .note { margin-top: 4px }
+.rf-find { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 2px 0 12px; padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--green); background: var(--green); color: var(--on-green); font-weight: 700; font-size: 15px; text-align: center }
+.rf-find:disabled { opacity: .7 }
 .rf-got { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 8px 10px 8px 12px; margin-bottom: 12px }
 .rf-got > span:first-child { font-size: 22px }
 .rf-got small { display: block; color: var(--muted) }

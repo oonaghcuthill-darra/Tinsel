@@ -102,7 +102,7 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
           </div>
         </div>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={40} placeholder="e.g. Bloody Marys" aria-label="Your idea" enterKeyHint="send" />
-        {canHaveRecipe(gig) && <RecipeField value={recipe} onChange={setRecipe} onFound={(r) => !text.trim() && r.title && setText(dishName(r.title, 40))} />}
+        {canHaveRecipe(gig) && <RecipeField name={text} value={recipe} onChange={setRecipe} onFound={(r) => !text.trim() && r.title && setText(dishName(r.title, 40))} />}
         <button className="go" type="submit" disabled={!text.trim()}>
           Send idea
         </button>

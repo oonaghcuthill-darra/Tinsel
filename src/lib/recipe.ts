@@ -26,6 +26,32 @@ export async function lookupRecipe(link: string): Promise<Recipe> {
   return body.recipe as Recipe
 }
 
+/** The same tidy-up the server does, so one dish is one cached search. Keep in step with cleanDish in api/recipe.ts. */
+const cleanDish = (s: string) =>
+  s
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}\s'’&,.()-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .slice(0, 60)
+
+/** Worth searching for: at least two letters. */
+export const searchable = (name: string) => cleanDish(name).replace(/[^\p{L}]/gu, '').length >= 2
+
+/** Ask /api/recipe to search the web for a recipe for this dish and read it. */
+export async function findRecipe(name: string): Promise<Recipe> {
+  let r: Response
+  try {
+    r = await fetch('/api/recipe?name=' + encodeURIComponent(cleanDish(name)))
+  } catch {
+    throw new Error('Couldn’t reach Tinsel. Check your connection and try again.')
+  }
+  const body = await r.json().catch(() => null)
+  if (!r.ok || !body?.recipe) throw new Error(body?.error || 'Recipe search didn’t work. Try again, or paste a link.')
+  return body.recipe as Recipe
+}
+
 /** When a site can't be read, keep the link so people can still open it. */
 export const linkOnly = (link: string): Recipe => ({ url: link.trim(), title: '', site: site(link.trim()), serves: null, ingredients: [], steps: [] })
 
