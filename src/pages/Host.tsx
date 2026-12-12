@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { oops, useTinselCtx } from '../context'
 import { cleanName, joinNames, orderGigs, splitNames } from '../lib/names'
 import { isSpotifyLink, playlistId } from '../lib/spotify'
-import type { Block } from '../types'
+import type { Block, SwapMode } from '../types'
 
 export function Host(props: { unlock: (pin: string) => Promise<boolean>; lock: () => void }) {
   const { hostPin, mode } = useTinselCtx()
@@ -43,6 +43,8 @@ function HostTools({ lock }: { lock: () => void }) {
   const gigs = orderGigs(snap.blocks, snap.gigs)
   const [crew, setCrew] = useState(joinNames(snap.crew))
 
+  const swapMode = (snap.settings.swap_mode ?? 'host') as SwapMode
+
   async function run(fn: () => Promise<boolean>, done: string) {
     try {
       say((await write(fn)) ? done : 'Host PIN no longer works. Unlock again.')
@@ -81,6 +83,16 @@ function HostTools({ lock }: { lock: () => void }) {
         </button>
       </form>
       <p className="note">Separate names with commas or slashes. These show on the welcome screen and By person.</p>
+
+      <h3 className="grp" id="swap-h">Swaps</h3>
+      <div className="chips wrap" role="radiogroup" aria-labelledby="swap-h">
+        {SWAP_MODES.map(([m, label]) => (
+          <button key={m} role="radio" aria-checked={swapMode === m} className={swapMode === m ? 'on' : ''} onClick={() => swapMode !== m && run(() => api.hostSetSetting(hostPin, 'swap_mode', m === 'host' ? '' : m), 'Swaps saved.')}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="note">{SWAP_NOTES[swapMode]}</p>
 
       <h3 className="grp">Spotify playlist</h3>
       <PlaylistField saved={snap.settings.spotify_playlist ?? ''} onSave={(v, done) => run(() => api.hostSetSetting(hostPin, 'spotify_playlist', v), done)} say={say} />
@@ -160,4 +172,15 @@ function PlaylistField({ saved, onSave, say }: { saved: string; onSave: (v: stri
       </p>
     </>
   )
+}
+
+const SWAP_MODES: [SwapMode, string][] = [
+  ['host', 'Only me'],
+  ['owners', 'Me and the gig’s owner'],
+  ['everyone', 'Everyone'],
+]
+const SWAP_NOTES: Record<SwapMode, string> = {
+  host: 'Guests suggest swaps and vote. Only you swap them in.',
+  owners: 'Whoever has taken a gig can swap it straight away. Everyone else suggests and votes.',
+  everyone: 'Anyone can swap a gig straight away, with its recipe. They can still suggest an idea instead.',
 }

@@ -22,7 +22,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`.
 3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
@@ -71,6 +71,16 @@ To switch it on:
 4. Redeploy.
 
 Each dish is only searched once: the answer is cached by Vercel for a month. Without the key, the button explains that search isn't switched on and pasting a link still works.
+
+## Swaps
+
+Anyone can suggest a swap for a gig, and friends back ideas with a thumbs up. In Host tools, **Swaps** sets who can also swap a gig straight away, recipe and all:
+
+- **Only me:** the host swaps ideas in. This is the default.
+- **Me and the gig's owner:** whoever has taken a gig can swap it.
+- **Everyone:** anyone with the link can swap any gig.
+
+A swap replaces the gig's title, emoji and recipe, and clears its ideas and starter shopping list, the same as when the host swaps an idea in. Names aren't checked with logins, so "owner" means whoever picked that name.
 
 ## Sharing
 

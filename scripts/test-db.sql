@@ -170,3 +170,37 @@ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+-- Instant swaps: off by default, then for owners, then for everyone
+set role anon;
+do $$
+declare g text := 'oysters';
+declare t text;
+declare was text := (select coalesce(was_title, title) from public.gigs where id = 'oysters');
+begin
+  assert not public.swap_now(g, 'Prawns', '🦐', 'Paul'), 'swap allowed by default';
+  assert public.swap_now(g, 'Prawns', '🦐', 'Paul', null, 'candy-cane-42'), 'host swap refused';
+  select title || '|' || emoji into t from public.gigs where id = g; assert t = 'Prawns|🦐', 'host swap ' || t;
+  assert not public.host_set_setting('wrong', 'swap_mode', 'everyone'), 'bad pin changed swap mode';
+  begin perform public.host_set_setting('candy-cane-42', 'swap_mode', 'anyone'); raise exception 'odd swap mode allowed';
+  exception when invalid_parameter_value then null; end;
+  -- Owners: only whoever has the gig
+  assert public.host_set_setting('candy-cane-42', 'swap_mode', 'owners'), 'set owners';
+  assert public.host_set_taker('candy-cane-42', g, 'Lou'), 'set taker';
+  assert not public.swap_now(g, 'Crab', null, 'Paul'), 'non-owner swapped';
+  assert public.swap_now(g, 'Crab', null, 'lou'), 'owner refused';
+  -- Everyone: anyone, and the recipe comes with it
+  assert public.host_set_setting('candy-cane-42', 'swap_mode', 'everyone'), 'set everyone';
+  perform public.add_idea(g, 'Old idea', null, 'Paul');
+  assert public.swap_now(g, 'Roasted pumpkin', '🎃', 'Paul', jsonb_build_object('url', 'https://example.com/p', 'title', 'Roast pumpkin', 'ingredients', jsonb_build_array('1 pumpkin'))), 'everyone refused';
+  select title || '|' || (recipe -> 'ingredients' ->> 0) || '|' || was_title into t from public.gigs where id = g;
+  assert t = 'Roasted pumpkin|1 pumpkin|' || was, 'everyone swap ' || coalesce(t, 'null');
+  assert not exists (select 1 from public.swap_ideas where gig_id = g), 'old ideas kept';
+  begin perform public.swap_now(g, 'Bad', null, 'Paul', '{"url":"javascript:x"}'); raise exception 'bad recipe link allowed';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.swap_now('nope', 'X', null, 'Paul'); raise exception 'missing gig allowed';
+  exception when invalid_parameter_value then null; end;
+  assert public.host_set_setting('candy-cane-42', 'swap_mode', ''), 'clear';
+  assert not public.swap_now(g, 'Again', null, 'Paul'), 'cleared mode still open';
+end $$;
+reset role;
