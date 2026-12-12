@@ -82,6 +82,10 @@ Anyone can suggest a swap for a gig, and friends back ideas with a thumbs up. Wh
 
 A swap replaces the gig's title, emoji and recipe, and clears its ideas, the same as when the host swaps an idea in. Its shopping list is replaced with the recipe's ingredients, so whoever has the gig sees them on By person (no recipe leaves the list empty). Names aren't checked with logins, so "owner" means whoever picked that name.
 
+## Analytics
+
+Vercel Web Analytics counts visitors and page views (no cookies). Switch it on in Vercel under the project's **Analytics** tab, then the numbers show there. Addresses are sent without their query string, so the secret host link is never recorded.
+
 ## Sharing
 
 - **Guests:** send the plain link. They tap their name and they're in.
