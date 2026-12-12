@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { findRecipe, isWebLink, linkOnly, lookupRecipe, searchable, servesLabel } from '../lib/recipe'
 import type { Recipe } from '../types'
 
@@ -37,28 +37,78 @@ export function RecipeView({ r }: { r: Recipe }) {
 }
 
 /** Find a recipe from the dish name, or paste a link, and Tinsel reads it. Shows what it found, or lets you keep just the link. */
-export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe | null) => void; onFound?: (r: Recipe) => void; name?: string }) {
+/** How long typing has to pause before Tinsel looks for a recipe by itself. */
+const AUTO_WAIT = 1500
+const letters = (s: string) => s.replace(/[^\p{L}]/gu, '').length
+
+/**
+ * Finds a recipe for the dish name by itself once typing pauses, and opens it.
+ * A recipe link can be pasted instead. Shows what it found, or lets you keep just the link.
+ */
+export function RecipeField(props: {
+  value: Recipe | null
+  onChange: (r: Recipe | null) => void
+  onFound?: (r: Recipe) => void
+  /** The dish, from the idea or gig title. */
+  name?: string
+  /** True while a search is running, so the form can wait for it. */
+  onBusy?: (busy: boolean) => void
+}) {
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
-  const [searching, setSearching] = useState(false)
+  const [searching, setSearching] = useState('')
   const [error, setError] = useState('')
+  const [open, setOpen] = useState(false)
+  // Search can be off for the day (limit reached, or not switched on). Then stop trying by itself.
+  const [stopped, setStopped] = useState(false)
   const r = props.value
   const name = (props.name ?? '').trim()
+  const key = name.toLowerCase()
+  // A name that was already there when the form opened, such as an existing gig, isn't searched by itself.
+  const first = useRef(key)
+  const tried = useRef(new Set<string>())
+  const runs = useRef(0)
+  const onBusy = useRef(props.onBusy)
+  onBusy.current = props.onBusy
 
+  const finish = (id: number) => {
+    if (id !== runs.current) return false
+    setSearching('')
+    onBusy.current?.(false)
+    return true
+  }
   const search = async () => {
     if (!searchable(name)) return
-    setSearching(true)
+    tried.current.add(key)
+    const id = ++runs.current
+    setSearching(name)
     setError('')
+    onBusy.current?.(true)
     try {
       const found = await findRecipe(name)
+      if (!finish(id)) return
       props.onChange(found)
       props.onFound?.(found)
+      setOpen(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Recipe search didn’t work. Try again, or paste a link.')
-    } finally {
-      setSearching(false)
+      if (!finish(id)) return
+      const msg = e instanceof Error ? e.message : 'Recipe search didn’t work. Try again, or paste a link.'
+      setError(msg)
+      if (/recipe searches for today|switched on|set up/.test(msg)) setStopped(true)
     }
   }
+  /** Stop waiting. A late answer is ignored. */
+  const skip = () => finish(++runs.current)
+
+  useEffect(() => {
+    // Still typing: an answer for the old name would be wrong, so drop it.
+    if (searching && searching.toLowerCase() !== key) skip()
+    if (r || stopped || link.trim() || key === first.current || letters(name) < 4 || tried.current.has(key)) return
+    const t = setTimeout(search, AUTO_WAIT)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, r, stopped, link])
+  useEffect(() => () => void (searching && onBusy.current?.(false)), [searching])
 
   const get = async () => {
     const l = link.trim()
@@ -70,6 +120,7 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
       const found = await lookupRecipe(l)
       props.onChange(found)
       props.onFound?.(found)
+      setOpen(true)
       setLink('')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Couldn’t read that recipe.')
@@ -84,7 +135,7 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
         <span className="sr-only" role="status">
           Recipe added: {r.title || 'recipe link'}
         </span>
-        <details className="rf-peek">
+        <details className="rf-peek" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary>
             <span aria-hidden="true">📖</span>
             <span className="ad">
@@ -98,7 +149,7 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
           </summary>
           <RecipeView r={r} />
         </details>
-        <button type="button" className="mini" onClick={() => props.onChange(null)}>
+        <button type="button" className="mini" onClick={() => (props.onChange(null), setOpen(false))}>
           Remove
         </button>
       </div>
@@ -106,10 +157,23 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
 
   return (
     <div className="rf">
-      {searchable(name) && (
-        <button type="button" className="rf-find" onClick={search} disabled={searching || busy} aria-describedby="rf-msg">
-          <span aria-hidden="true">🔎</span> {searching ? 'Searching recipe sites…' : `Find a recipe for “${name}”`}
-        </button>
+      {searching ? (
+        <div className="rf-finding">
+          <span className="rf-spin" aria-hidden="true" />
+          <span className="ad">
+            <b>Finding a recipe for “{searching}”</b>
+            <small>Ingredients and method, from a recipe site</small>
+          </span>
+          <button type="button" className="mini" onClick={skip}>
+            Skip
+          </button>
+        </div>
+      ) : (
+        searchable(name) && (
+          <button type="button" className="rf-find" onClick={search} disabled={busy} aria-describedby="rf-msg">
+            <span aria-hidden="true">🔎</span> {error && tried.current.has(key) ? 'Try again' : `Find a recipe for “${name}”`}
+          </button>
+        )
       )}
       <label className="field">
         <span>{searchable(name) ? 'Or paste a recipe link' : 'Recipe link (optional)'}</span>
@@ -124,7 +188,7 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
             aria-describedby="rf-msg"
             aria-invalid={!!error}
           />
-          <button type="button" className={'mini' + (link.trim() ? ' on' : '')} onClick={get} disabled={busy || searching || !link.trim()}>
+          <button type="button" className={'mini' + (link.trim() ? ' on' : '')} onClick={get} disabled={busy || !!searching || !link.trim()}>
             {busy ? 'Reading…' : 'Get recipe'}
           </button>
         </div>
@@ -142,7 +206,7 @@ export function RecipeField(props: { value: Recipe | null; onChange: (r: Recipe 
         ) : searching ? (
           'This can take up to half a minute.'
         ) : (
-          'Tinsel reads the ingredients and method, so everyone can see them on the card.'
+          'Type a dish and Tinsel finds the recipe and ingredients, so everyone can see them on the card.'
         )}
       </p>
     </div>
