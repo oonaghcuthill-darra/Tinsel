@@ -54,6 +54,8 @@ export interface Api {
   removeExtra(id: string, person: string): Promise<void>
   addIdea(gigId: string, text: string, emoji: string | null, by: string, recipe?: Recipe | null): Promise<void>
   toggleVote(ideaId: string, voter: string): Promise<void>
+  /** Whoever suggested an idea can delete it, and the host can delete any. Resolves false otherwise. */
+  removeIdea(ideaId: string, by: string, pin?: string): Promise<boolean>
   /** Swap the gig straight away, if the host's swap setting allows this person. Resolves false when it doesn't. */
   swapNow(gigId: string, text: string, emoji: string | null, by: string, recipe: Recipe | null, pin?: string): Promise<boolean>
 

@@ -204,3 +204,23 @@ begin
   assert not public.swap_now(g, 'Again', null, 'Paul'), 'cleared mode still open';
 end $$;
 reset role;
+
+-- Deleting ideas: your own, or any as host
+set role anon;
+do $$
+declare i bigint;
+declare j bigint;
+begin
+  i := public.add_idea('oysters', 'Delete me', null, 'Dee');
+  perform public.toggle_vote(i, 'Paul');
+  assert not public.remove_idea(i, 'Paul'), 'someone else deleted it';
+  assert not public.remove_idea(i, 'Paul', 'wrong'), 'wrong pin deleted it';
+  assert public.remove_idea(i, ' dee '), 'suggester could not delete';
+  assert not exists (select 1 from public.swap_ideas where id = i), 'idea still there';
+  assert not exists (select 1 from public.swap_votes where idea_id = i), 'votes still there';
+  assert public.remove_idea(i, 'Dee'), 'deleting twice should be fine';
+  j := public.add_idea('oysters', 'Host deletes', null, 'Dee');
+  assert public.remove_idea(j, 'Oonst', 'candy-cane-42'), 'host could not delete';
+  assert not exists (select 1 from public.swap_ideas where id = j), 'host delete failed';
+end $$;
+reset role;
