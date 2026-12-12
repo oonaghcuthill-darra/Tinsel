@@ -24,6 +24,7 @@ export function GigEditor(props: { gigId: string | null; blockId?: string; onClo
     recipe: g?.recipe ?? null,
   }))
   const [owners, setOwners] = useState(joinNames(d.suggested))
+  const [finding, setFinding] = useState(false)
   const [taker, setTaker] = useState(g?.takenBy ?? '')
   const [item, setItem] = useState('')
   const [saving, setSaving] = useState(false)
@@ -81,7 +82,7 @@ export function GigEditor(props: { gigId: string | null; blockId?: string; onClo
           <textarea value={d.detail} onChange={(e) => set('detail', e.target.value)} maxLength={200} rows={2} />
         </label>
         {(canHaveRecipe(d) || d.recipe) && (
-          <RecipeField name={d.title} value={d.recipe ?? null} onChange={(r) => set('recipe', r)} onFound={(r) => !d.title.trim() && r.title && set('title', dishName(r.title, 60))} />
+          <RecipeField name={d.title} onBusy={setFinding} value={d.recipe ?? null} onChange={(r) => set('recipe', r)} onFound={(r) => !d.title.trim() && r.title && set('title', dishName(r.title, 60))} />
         )}
         <div className="two">
           <label className="field">
@@ -122,8 +123,8 @@ export function GigEditor(props: { gigId: string | null; blockId?: string; onClo
             </button>
           </p>
         )}
-        <button className="go green" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : g ? 'Save gig' : 'Add gig'}
+        <button className="go green" type="submit" disabled={saving || finding}>
+          {saving ? 'Saving…' : finding ? 'Finding the recipe…' : g ? 'Save gig' : 'Add gig'}
         </button>
       </form>
 

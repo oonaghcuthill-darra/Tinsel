@@ -61,7 +61,7 @@ Food and drink gigs can carry a recipe. Paste a link from a recipe site when edi
 
 ### Find a recipe from the name
 
-Type a dish (say Chimichurri) and tap **Find a recipe**. Claude searches the web for recipe pages, then the same reader parses them, so the ingredients and method always come from a real page, with a link back to it. If none of the pages can be read, Tinsel keeps the best link.
+Type a dish (say Chimichurri) and pause. Tinsel finds the recipe by itself and opens it, so you can read the ingredients before you send or swap. (The **Find a recipe** button does the same.) Claude searches the web for recipe pages, then the same reader parses them, so the ingredients and method always come from a real page, with a link back to it. If none of the pages can be read, Tinsel keeps the best link.
 
 To switch it on:
 
@@ -70,7 +70,7 @@ To switch it on:
 3. Run `supabase/migrations/20261214000000_recipe_search.sql` in the Supabase SQL Editor. It allows 30 searches a day.
 4. Redeploy.
 
-Each dish is only searched once: the answer is cached by Vercel for a month. Without the key, the button explains that search isn't switched on and pasting a link still works.
+Each dish is only searched once: the answer is cached by Vercel for a month. Tinsel waits until typing pauses and needs four letters, so half-typed names are rarely searched. Opening an existing gig never searches its title. Without the key, the button explains that search isn't switched on and pasting a link still works.
 
 ## Swaps
 
