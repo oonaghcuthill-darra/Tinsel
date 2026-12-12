@@ -1,4 +1,4 @@
-import type { Api, Snapshot } from '../types'
+import type { Api, Item, Recipe, Snapshot } from '../types'
 import { lc } from '../lib/names'
 import { seedSnapshot } from './seed'
 
@@ -35,6 +35,13 @@ export function demoApi(): Api {
     listeners.forEach((l) => l())
   })
   const host = (pin: string) => pin === DEMO_PIN
+  /** A swap's shopping list comes from its recipe, like the database does. */
+  const listFrom = (gigId: string, r: Recipe | null | undefined): Item[] =>
+    (r?.ingredients ?? [])
+      .map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 60)
+      .map((text, position) => ({ id: id(), gigId, text, position, done: false }))
   const gig = (gid: string) => state.gigs.find((g) => g.id === gid)
 
   return {
@@ -98,7 +105,7 @@ export function demoApi(): Api {
         if (emoji) x.emoji = emoji
         x.recipe = recipe
         s.ideas = s.ideas.filter((i) => i.gigId !== gigId)
-        s.items = s.items.filter((i) => i.gigId !== gigId)
+        s.items = [...s.items.filter((i) => i.gigId !== gigId), ...listFrom(gigId, recipe)]
       })
       return true
     },
@@ -113,7 +120,7 @@ export function demoApi(): Api {
         if (x.emoji) g.emoji = x.emoji
         g.recipe = x.recipe ?? null
         s.ideas = s.ideas.filter((i) => i.gigId !== g.id)
-        s.items = s.items.filter((i) => i.gigId !== g.id)
+        s.items = [...s.items.filter((i) => i.gigId !== g.id), ...listFrom(g.id, g.recipe)]
       })
       return true
     },
