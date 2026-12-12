@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Route = 'gigs' | 'plan' | 'person' | 'host'
-const ROUTES: Route[] = ['gigs', 'plan', 'person', 'host']
+export type Route = 'gigs' | 'plan' | 'person' | 'playlist' | 'host'
+const ROUTES: Route[] = ['gigs', 'plan', 'person', 'playlist', 'host']
 
 function current(): Route {
   const p = location.pathname.replace(/^\/+|\/+$/g, '') as Route

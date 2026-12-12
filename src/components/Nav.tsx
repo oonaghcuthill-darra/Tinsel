@@ -20,12 +20,19 @@ const ICONS: Record<Route, JSX.Element> = {
       <path d="M5 20c.6-3.4 3.2-5.5 7-5.5s6.4 2.1 7 5.5Z" />
     </>
   ),
+  playlist: (
+    <>
+      <path d="M9 18V5.5l11-2V16" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </>
+  ),
   host: <path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8Z" />,
 }
-const LABELS: Record<Route, string> = { gigs: 'Gigs', plan: 'Plan', person: 'By person', host: 'Host' }
+const LABELS: Record<Route, string> = { gigs: 'Gigs', plan: 'Plan', person: 'By person', playlist: 'Playlist', host: 'Host' }
 
 export function Nav({ route, host }: { route: Route; host: boolean }) {
-  const tabs: Route[] = host || route === 'host' ? ['gigs', 'plan', 'person', 'host'] : ['gigs', 'plan', 'person']
+  const tabs: Route[] = host || route === 'host' ? ['gigs', 'plan', 'person', 'playlist', 'host'] : ['gigs', 'plan', 'person', 'playlist']
   return (
     <nav id="views" aria-label="Pages">
       {tabs.map((t) => (

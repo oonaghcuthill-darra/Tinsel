@@ -22,7 +22,7 @@ export function supabaseApi(url: string, key: string): Api {
   return {
     mode: 'live',
     async load(): Promise<Snapshot> {
-      const [blocks, gigs, items, extras, ideas, votes, people] = await Promise.all([
+      const [blocks, gigs, items, extras, ideas, votes, people, settings] = await Promise.all([
         all('blocks', 'position'),
         all('gigs', 'position'),
         all('shopping_items', 'position'),
@@ -30,6 +30,7 @@ export function supabaseApi(url: string, key: string): Api {
         all('swap_ideas', 'created_at'),
         all('swap_votes', 'idea_id'),
         all('people', 'position'),
+        all('settings', 'key'),
       ])
       return {
         blocks: blocks.map((b) => ({ id: b.id, name: b.name, startsAt: b.starts_at, position: b.position })),
@@ -57,6 +58,7 @@ export function supabaseApi(url: string, key: string): Api {
           votes: votes.filter((v) => v.idea_id === x.id).map((v) => v.voter),
         })),
         crew: people.filter((p) => p.kind === 'crew').map((p) => p.name),
+        settings: Object.fromEntries(settings.map((x) => [x.key, x.value])),
       }
     },
     subscribe(onChange) {
@@ -87,5 +89,6 @@ export function supabaseApi(url: string, key: string): Api {
     hostAddItem: (pin, gigId, text) => rpc('host_add_item', { p_pin: pin, p_gig: gigId, p_text: text }),
     hostRemoveItem: (pin, itemId) => rpc('host_remove_item', { p_pin: pin, p_id: num(itemId) }),
     hostSetCrew: (pin, names) => rpc('host_set_crew', { p_pin: pin, p_names: names }),
+    hostSetSetting: (pin, key, value) => rpc('host_set_setting', { p_pin: pin, p_key: key, p_value: value }),
   }
 }

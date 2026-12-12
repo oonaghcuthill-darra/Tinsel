@@ -15,6 +15,6 @@ grant usage on schema public, extensions to anon, authenticated;
 grant all on schema public to anon, authenticated; -- Supabase grants this, so RLS has to do the work
 SQL
 export PGOPTIONS="-c client_min_messages=warning"
-for i in 1 2; do $P -f supabase/migrations/*.sql; $P -f supabase/seed.sql; done
+for i in 1 2; do for m in supabase/migrations/*.sql; do $P -f "$m"; done; $P -f supabase/seed.sql; done
 $P -f scripts/test-db.sql
 echo "All database checks passed."

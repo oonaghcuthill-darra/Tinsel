@@ -12,6 +12,7 @@ import { Gigs, firstGigFor } from './pages/Gigs'
 import { Host } from './pages/Host'
 import { Person } from './pages/Person'
 import { Plan } from './pages/Plan'
+import { Playlist } from './pages/Playlist'
 import { api } from './store'
 import { useTinsel } from './store/useTinsel'
 
@@ -137,6 +138,7 @@ export function App() {
           {route === 'gigs' && <Gigs idx={idx} setIdx={setIdx} jump={jump} />}
           {route === 'plan' && <Plan />}
           {route === 'person' && <Person />}
+          {route === 'playlist' && <Playlist />}
           {route === 'host' && <Host unlock={unlock} lock={() => (setHostPin(''), say('Locked.'))} />}
 
           {crewOpen && (
