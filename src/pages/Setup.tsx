@@ -108,19 +108,23 @@ function Form({ onDone }: { onDone: (code: string, pin: string) => void }) {
       </p>
 
       <h3 className="grp" id="start-h">Start with</h3>
-      <div className="chips wrap" role="radiogroup" aria-labelledby="start-h">
-        <button type="button" role="radio" aria-checked={starter} className={starter ? 'on' : ''} onClick={() => setStarter(true)}>
-          A starter plan
-        </button>
-        <button type="button" role="radio" aria-checked={!starter} className={!starter ? 'on' : ''} onClick={() => setStarter(false)}>
-          Just the courses
-        </button>
+      <div className="pick" role="radiogroup" aria-labelledby="start-h">
+        <Option
+          id="starter"
+          on={starter}
+          onPick={() => setStarter(true)}
+          title="A starter plan"
+          text="25 gigs ready to hand out, most with a shopping list. Think oysters, a tomahawk, roasty pots, Christmas cake and sausages for the kids, over six courses from nibbles to games. Nobody’s on them yet and every time is TBC."
+        />
+        <Option
+          id="courses"
+          on={!starter}
+          onPick={() => setStarter(false)}
+          title="Just the courses"
+          text="A blank board with five courses: nibbles, starters, mains, dessert and a kids’ table. No gigs yet. You add your own."
+        />
       </div>
-      <p className="note">
-        {starter
-          ? '25 gigs for an Aussie Christmas, from nibbles to games, with shopping lists. Change or delete any of them.'
-          : 'Nibbles, starters, mains, dessert and a kids’ table, with no gigs yet. You add them.'}
-      </p>
+      <p className="note">Either way, you can add, change or delete gigs later in Host tools.</p>
 
       <p className="note" role="alert" style={{ color: 'var(--accent-ink)', fontWeight: 700 }}>
         {err}
@@ -133,6 +137,26 @@ function Form({ onDone }: { onDone: (code: string, pin: string) => void }) {
 }
 
 /** The link's been used. Its PIN brings the links back, in case the first reply got lost. */
+function Option(props: { id: string; on: boolean; onPick: () => void; title: string; text: string }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={props.on}
+      aria-labelledby={`${props.id}-t`}
+      aria-describedby={`${props.id}-d`}
+      className={props.on ? 'on' : ''}
+      onClick={props.onPick}
+    >
+      <i aria-hidden="true" />
+      <span>
+        <b id={`${props.id}-t`}>{props.title}</b>
+        <small id={`${props.id}-d`}>{props.text}</small>
+      </span>
+    </button>
+  )
+}
+
 function Recover({ onDone }: { onDone: (code: string, pin: string) => void }) {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
