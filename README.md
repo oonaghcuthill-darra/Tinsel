@@ -22,24 +22,45 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`.
 3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
    select tinsel_private.set_host_pin('pick-a-long-pin');
    ```
-   Run it again any time to change the PIN.
+   Run it again any time to change the PIN. This is the PIN for the home event (see below).
 5. From **Project Settings > API** (or the **Connect** button), copy the project URL and the anon (or publishable) key. These are safe in the browser: every write is checked in the database.
 
 To change the seed data later, edit `reference/seed.json`, run `npm run seed:sql`, then run the new `supabase/seed.sql`. It only adds what is missing and never overwrites edits made in the app.
 
 That means seed changes never reach a live database on their own. When the live plan needs a bulk change, there's a one-off script for it in `supabase/updates/`, run once in the SQL Editor.
 
+## Events
+
+Every Christmas is its own event with its own gigs, crew, plan, playlist and host PIN. An event's link is `https://your-link/e/<code>`, and the code is the only key to it: there's no list of events, and one code never reaches another event's data.
+
+- The first one, made by the events migration, is the **home event**. It holds everything that was there before. Find its code in the SQL Editor:
+  ```sql
+  select code from tinsel_private.events where is_home;
+  ```
+- To make a new, empty event (five time blocks, times TBC), and get its code:
+  ```sql
+  select tinsel_private.create_event('Jill’s Christmas', 'Jill', 'a-long-host-pin');
+  ```
+- To change an event's host PIN:
+  ```sql
+  select tinsel_private.set_event_pin('<code>', 'a-new-long-pin');
+  ```
+
+The repo is public, so an event's code never goes in it or in the app. The family's old address, `tinsel-chrissy.vercel.app`, is sent to the home event by `api/home.ts`, which reads the code from the `HOME_EVENT` setting in Vercel.
+
+Opened without a code, the live app asks for the host's link. Without a database it runs the demo, as before.
+
 ## Deploy to Vercel (once)
 
 1. Push this repo to GitHub.
 2. In Vercel, **Add New > Project**, import the repo. It detects Vite.
-3. Under **Environment Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Under **Environment Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and `HOME_EVENT` (the home event's code, Production only, no `VITE_` in front so it never reaches the browser).
 4. Deploy. Every push to `main` redeploys.
 
 `vercel.json` sends every route to the app and adds `noindex` headers, so the link stays out of search engines.
@@ -84,23 +105,25 @@ A swap replaces the gig's title, emoji and recipe, and clears its ideas, the sam
 
 ## Analytics
 
-Vercel Web Analytics counts visitors and page views (no cookies). Switch it on in Vercel under the project's **Analytics** tab, then the numbers show there. Addresses are sent without their query string, so the secret host link is never recorded.
+Vercel Web Analytics counts visitors and page views (no cookies). Switch it on in Vercel under the project's **Analytics** tab, then the numbers show there. Addresses are sent without their query string, so the secret host link is never recorded, and with the event's code hidden (`/e/event/...`).
 
 ## Sharing
 
-- **Guests:** send the plain link. They tap their name and they're in.
-- **Host:** open `https://your-link/host` and enter the PIN, or use the secret link `https://your-link/?host=YOUR-PIN`. The PIN is checked, remembered on that phone, and removed from the address bar. Don't forward the secret link.
+- **Guests:** send the event's link. They tap their name and they're in.
+- **Host:** open the event's link with `/host` on the end and enter the PIN, or use the secret link `https://your-link/e/<code>?host=YOUR-PIN`. The PIN is checked, remembered on that phone, and removed from the address bar. Don't forward the secret link.
 
 ## How the rules are enforced
 
-Guests can't be trusted with direct table writes, so they don't get any. Tables are read-only to the anon key (row level security), and every change goes through a database function that checks its inputs:
+Guests can't be trusted with the tables, so they don't get them. The anon key can't read or write any table. One function, `event_snapshot(code)`, returns a single event's plan, and every change goes through a database function that takes the event's code and checks its inputs:
 
 | Who | Can |
 |---|---|
 | Anyone with the link | Take an open gig (first come, first served, atomically), give back their own gig, tick shopping items, add and remove extras, post swap ideas, vote |
 | Host (PIN) | Edit gigs, times, owners and crew, add or delete gigs, set or clear who has a gig, edit starter shopping lists, swap ideas in |
 
-The PIN is stored as a bcrypt hash in a schema the API can't see. After 20 wrong tries in 10 minutes, host unlocking pauses.
+Each event's PIN is stored as a bcrypt hash in a schema the API can't see. After 20 wrong tries in 10 minutes, host unlocking pauses for that event only.
+
+Live updates are a ping on the event's own Realtime channel (`tinsel:<code>`). The ping carries no data, just "something changed", and the phone then reloads its event.
 
 There are no accounts, so names are on trust: anyone with the link could type someone else's name. That's fine for a family Christmas, and it's why the link should stay unlisted.
 

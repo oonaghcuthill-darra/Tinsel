@@ -5,6 +5,7 @@ import { GigEditor } from './components/GigEditor'
 import { NameDialog } from './components/NameDialog'
 import { Nav } from './components/Nav'
 import { SwapSheet } from './components/SwapSheet'
+import { localKey } from './lib/event'
 import { useLocal } from './lib/local'
 import { orderGigs } from './lib/names'
 import { navigate, useRoute } from './lib/router'
@@ -18,11 +19,11 @@ import { api } from './store'
 import { useTinsel } from './store/useTinsel'
 
 export function App() {
-  const { snap, error, refresh, write, mode } = useTinsel()
+  const { snap, error, lost, refresh, write, mode } = useTinsel()
   const route = useRoute()
-  const [me, setMe] = useLocal('tinsel.name')
-  const [seen, setSeen] = useLocal('tinsel.seen')
-  const [hostPin, setHostPin] = useLocal('tinsel.host')
+  const [me, setMe] = useLocal(localKey('name'))
+  const [seen, setSeen] = useLocal(localKey('seen'))
+  const [hostPin, setHostPin] = useLocal(localKey('host'))
   const [idx, setIdx] = useState(0)
   const [jump, setJump] = useState(0)
   const [crewOpen, setCrewOpen] = useState(false)
@@ -147,7 +148,13 @@ export function App() {
           <div className="emo" aria-hidden="true">
             {error ? '🧊' : '🎄'}
           </div>
-          {error ? (
+          {lost ? (
+            <>
+              We couldn’t find that Christmas.
+              <br />
+              Check the link with your host.
+            </>
+          ) : error ? (
             <>
               Couldn’t load the plan.
               <br />

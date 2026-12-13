@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Snapshot } from '../types'
 import { api } from './index'
+import { NotFound } from './supabase'
 
 /**
  * Holds the shared plan. Refetches the whole thing (it is small) whenever anyone
@@ -9,6 +10,7 @@ import { api } from './index'
 export function useTinsel() {
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [lost, setLost] = useState(false)
   const pending = useRef(0)
   const timer = useRef<number | undefined>(undefined)
 
@@ -19,8 +21,10 @@ export function useTinsel() {
       if (pending.current > 0) return void (timer.current = window.setTimeout(refresh, 150))
       setSnap(s)
       setError(null)
+      setLost(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
+      setLost(e instanceof NotFound)
     }
   }, [])
 
@@ -57,5 +61,5 @@ export function useTinsel() {
     [soon],
   )
 
-  return { snap, error, refresh, write, mode: api.mode }
+  return { snap, error, lost, refresh, write, mode: api.mode }
 }

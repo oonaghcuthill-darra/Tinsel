@@ -15,7 +15,7 @@ delete from public.gigs where id = 'melon-and-parma';
 insert into public.gigs (id, block_id, group_label, emoji, title, detail, position, suggested)
 values ('starter-idea', 'starters', 'Starters', '🍽️', 'Starter idea wanted',
         'Someone suggest what else we should have for starters.', 7, '{}')
-on conflict (id) do nothing;
+on conflict (event_id, id) do nothing;
 
 -- Dessert: Pav becomes an open dessert card. Any swap ideas already posted on it stay.
 update public.gigs
@@ -29,10 +29,10 @@ update public.gigs set detail = 'For the pie, or just a spoon.' where id = 'ice-
 -- Games: a new time block, last on the run sheet, with one gig suggested for Oonst
 insert into public.blocks (id, name, starts_at, position)
 select 'games', 'Games', null, coalesce(max(position) + 1, 0) from public.blocks
-on conflict (id) do nothing;
+on conflict (event_id, id) do nothing;
 insert into public.gigs (id, block_id, group_label, emoji, title, detail, position, suggested)
 values ('games', 'games', 'Games', '🎲', 'Games', 'Pick the games and get everyone playing.', 27, array['Oonst'])
-on conflict (id) do nothing;
+on conflict (event_id, id) do nothing;
 
 commit;
 

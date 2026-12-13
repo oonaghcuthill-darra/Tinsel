@@ -1,4 +1,5 @@
 import type { JSX } from 'react'
+import { base } from '../lib/event'
 import { navigate, type Route } from '../lib/router'
 
 const ICONS: Record<Route, JSX.Element> = {
@@ -38,7 +39,7 @@ export function Nav({ route, host }: { route: Route; host: boolean }) {
       {tabs.map((t) => (
         <a
           key={t}
-          href={'/' + t}
+          href={base + '/' + t}
           className={route === t ? 'on' : ''}
           aria-current={route === t ? 'page' : undefined}
           onClick={(e) => {

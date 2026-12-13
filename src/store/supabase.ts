@@ -3,36 +3,30 @@ import type { Api, Snapshot } from '../types'
 
 type Row = Record<string, any>
 
-/** Live mode: Postgres for data, Realtime for live updates. Every write is a checked database function. */
-export function supabaseApi(url: string, key: string): Api {
+/** Thrown by load() when the link's code matches no event. */
+export class NotFound extends Error {}
+
+/**
+ * Live mode for one event. Reads and writes are checked database functions that take the
+ * event's code; the tables themselves are closed. Live updates come as a ping on the
+ * event's own Realtime channel.
+ */
+export function supabaseApi(url: string, key: string, code: string): Api {
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
   async function rpc<T>(fn: string, args: Row): Promise<T> {
-    const { data, error } = await db.rpc(fn, args)
+    const { data, error } = await db.rpc(fn, { p_event: code, ...args })
     if (error) throw new Error(error.message)
     return data as T
-  }
-  async function all(table: string, order: string): Promise<Row[]> {
-    const { data, error } = await db.from(table).select('*').order(order)
-    if (error) throw new Error(error.message)
-    return data ?? []
   }
   const num = (id: string) => Number(id)
 
   return {
     mode: 'live',
     async load(): Promise<Snapshot> {
-      const [blocks, gigs, items, extras, ideas, votes, people, settings] = await Promise.all([
-        all('blocks', 'position'),
-        all('gigs', 'position'),
-        all('shopping_items', 'position'),
-        all('extras', 'created_at'),
-        all('swap_ideas', 'created_at'),
-        all('swap_votes', 'idea_id'),
-        all('people', 'position'),
-        // Settings arrived in a later migration. Until it's run, carry on without them.
-        all('settings', 'key').catch(() => [] as Row[]),
-      ])
+      const snap = await rpc<Record<string, Row[]> | null>('event_snapshot', {})
+      if (!snap) throw new NotFound('No event with that link')
+      const { blocks, gigs, items, extras, ideas, votes, people, settings } = snap
       return {
         blocks: blocks.map((b) => ({ id: b.id, name: b.name, startsAt: b.starts_at, position: b.position })),
         gigs: gigs.map((g) => ({
@@ -66,8 +60,8 @@ export function supabaseApi(url: string, key: string): Api {
     },
     subscribe(onChange) {
       const ch = db
-        .channel('tinsel')
-        .on('postgres_changes', { event: '*', schema: 'public' }, () => onChange())
+        .channel('tinsel:' + code)
+        .on('broadcast', { event: 'changed' }, () => onChange())
         // Catch up on anything missed while the socket was down (phones sleep a lot).
         .subscribe((status) => status === 'SUBSCRIBED' && onChange())
       return () => {
@@ -80,7 +74,6 @@ export function supabaseApi(url: string, key: string): Api {
     addExtra: (person, text) => rpc('add_extra', { p_person: person, p_text: text }),
     setExtraDone: (id, done) => rpc('set_extra_done', { p_id: num(id), p_done: done }),
     removeExtra: (id, person) => rpc('remove_extra', { p_id: num(id), p_person: person }),
-    // The recipe goes only when there is one, so ideas still work before the recipes migration runs.
     addIdea: (gigId, text, emoji, by, recipe) => rpc('add_idea', { p_gig: gigId, p_text: text, p_emoji: emoji, p_by: by, ...(recipe ? { p_recipe: recipe } : {}) }),
     toggleVote: (ideaId, voter) => rpc('toggle_vote', { p_idea: num(ideaId), p_voter: voter }),
 
