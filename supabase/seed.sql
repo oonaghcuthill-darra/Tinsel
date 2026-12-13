@@ -9,7 +9,7 @@ insert into public.blocks (id, name, starts_at, position) values
   ('dessert', 'Dessert', null, 3),
   ('kids', 'Kids’ table', null, 4),
   ('games', 'Games', null, 5)
-on conflict (id) do nothing;
+on conflict (event_id, id) do nothing;
 
 insert into public.people (name, kind, position) values
   ('Paul', 'crew', 0),
@@ -19,7 +19,7 @@ insert into public.people (name, kind, position) values
   ('Keelan', 'crew', 4),
   ('Al', 'crew', 5),
   ('Issy', 'crew', 6)
-on conflict (name) do nothing;
+on conflict (event_id, name) do nothing;
 
 insert into public.gigs (id, block_id, group_label, emoji, title, detail, position, suggested) values
   ('smoked-salmon-and-nibble-plate', 'nibbles', 'Nibbles', '🐟', 'Smoked salmon and nibble plate', 'Salmon and friends to kick things off.', 0, array['Dee']::text[]),
@@ -49,7 +49,7 @@ insert into public.gigs (id, block_id, group_label, emoji, title, detail, positi
   ('sausages', 'kids', 'Kids’ food', '🌭', 'Sausages', 'Snags with sauce and bread for Max, Ruby, Jessie, Toby, Rowan, Darra and Ruby.', 24, array[]::text[]),
   ('kids-nibbles-and-fruit', 'kids', 'Kids’ food', '🍓', 'Kids’ nibbles and fruit', 'Easy things to graze on between games.', 25, array[]::text[]),
   ('games', 'games', 'Games', '🎲', 'Games', 'Pick the games and get everyone playing.', 26, array['Oonst']::text[])
-on conflict (id) do nothing;
+on conflict (event_id, id) do nothing;
 
 -- Starter shopping lists, only for gigs that have none yet.
 insert into public.shopping_items (gig_id, text, position)
@@ -132,6 +132,6 @@ select v.gig_id, v.text, v.position from (values
   ('kids-nibbles-and-fruit', 'grapes', 1),
   ('kids-nibbles-and-fruit', 'crackers', 2)
 ) as v (gig_id, text, position)
-where not exists (select 1 from public.shopping_items s where s.gig_id = v.gig_id);
+where not exists (select 1 from public.shopping_items s where s.gig_id = v.gig_id and s.event_id = tinsel_private.home_event_id());
 
 commit;

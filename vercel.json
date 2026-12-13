@@ -1,15 +1,53 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "functions": { "api/recipe.ts": { "maxDuration": 60 } },
-  "rewrites": [{ "source": "/((?!assets/|api/|_vercel/).*)", "destination": "/index.html" }],
+  "functions": {
+    "api/recipe.ts": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tinsel-chrissy.vercel.app"
+        }
+      ],
+      "destination": "/api/home"
+    },
+    {
+      "source": "/:to(gigs|plan|person|playlist|host)",
+      "has": [
+        {
+          "type": "host",
+          "value": "tinsel-chrissy.vercel.app"
+        }
+      ],
+      "destination": "/api/home?to=:to"
+    },
+    {
+      "source": "/((?!assets/|api/|_vercel/).*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
       ]
     }
   ]
