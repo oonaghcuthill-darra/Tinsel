@@ -22,7 +22,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`, then `20261219000000_event_settings.sql`.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`, then `20261219000000_event_settings.sql`, then `20261220000000_setup.sql`.
 3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
@@ -55,6 +55,22 @@ Every Christmas is its own event with its own gigs, crew, plan, playlist and hos
 The repo is public, so an event's code never goes in it or in the app. The family's old address, `tinsel-chrissy.vercel.app`, is sent to the home event by `api/home.ts`, which reads the code from the `HOME_EVENT` setting in Vercel.
 
 Each host sets their own event up in **Host tools**: their name (guests see it where it says who picks swaps and adds the playlist), the town for the Christmas Day forecast (no town, no forecast card), and whether there's a Secret Santa reminder, with its budget. The home event starts with Avoca Beach and the reminder on, budget TBC.
+
+### Setup links
+
+A setup link lets someone make their own Christmas without you doing it for them. Each link makes one event, once. Make one in the SQL Editor (the note is just for you):
+
+```sql
+select 'https://tinsel-chrissy.vercel.app/new?t=' || tinsel_private.new_setup_link('For Jill');
+```
+
+Send it to them. At `/new` they name their Christmas, add their name and a host PIN, and pick **A starter plan** (25 gigs across six courses, nobody suggested, all times TBC) or **Just the courses** (five courses, no gigs). They get two links back: one for guests and one, just for them, that opens Host tools unlocked. Opening a used link asks for the host PIN and gives the same two links again, so a lost link is never lost for good.
+
+To see who's used theirs:
+
+```sql
+select l.note, l.created_at, l.used_at, e.name from tinsel_private.setup_links l left join tinsel_private.events e on e.id = l.event_id order by l.created_at desc;
+```
 
 Opened without a code, the live app asks for the host's link. Without a database it runs the demo, as before.
 

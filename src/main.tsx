@@ -7,6 +7,8 @@ import '@fontsource/dm-sans/latin-700.css'
 import '@fontsource/stack-sans-headline/latin-700.css'
 import './styles.css'
 import { App } from './App'
+import { Masthead } from './components/Masthead'
+import { Setup } from './pages/Setup'
 import { eventCode, redact } from './lib/event'
 import { live } from './store'
 
@@ -14,12 +16,7 @@ import { live } from './store'
 function NoLink() {
   return (
     <div id="app">
-      <header>
-        <h1>
-          <span className="tn">Tinsel</span>
-          <small>Pick a Chrissy gig, slide to lock it in.</small>
-        </h1>
-      </header>
+      <Masthead />
       <div className="empty" role="status">
         <div className="emo" aria-hidden="true">
           🎄
@@ -36,7 +33,8 @@ function NoLink() {
 // the server redirect in vercel.json never sees it. Without a code here, go through the same
 // redirect (api/home.ts), which knows the family's code. Keep in step with vercel.json.
 const HOME_HOST = 'tinsel-chrissy.vercel.app'
-const toHome = live && !eventCode && location.hostname === HOME_HOST
+const setup = !eventCode && location.pathname.replace(/\/+$/, '') === '/new'
+const toHome = live && !eventCode && !setup && location.hostname === HOME_HOST
 
 if (toHome) {
   const q = new URLSearchParams(location.search)
@@ -45,7 +43,7 @@ if (toHome) {
   location.replace('/api/home' + (q.size ? '?' + q : ''))
 } else createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {live && !eventCode ? <NoLink /> : <App />}
+    {setup ? <Setup /> : live && !eventCode ? <NoLink /> : <App />}
     {/* Vercel Web Analytics: page views only, no cookies. The address is sent without its
         query string (so the secret host link, ?host=PIN, is never recorded) and with the
         event's code hidden. */}

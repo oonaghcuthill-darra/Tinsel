@@ -337,6 +337,7 @@ declare t text;
 begin
   select string_agg(p.proname, ', ') into t from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+    and p.proname not in ('setup_status', 'setup_event') -- these take a setup link instead
     and (p.proargnames is null or p.proargnames[1] <> 'p_event');
   assert t is null, 'public functions without an event code: ' || t;
 end $$;
@@ -388,3 +389,52 @@ begin
   end loop;
   assert n = 300, 'overall search limit ' || n;
 end $$;
+
+-- Stage 3: setup links
+create temp table links as select tinsel_private.new_setup_link('For a test') as a, tinsel_private.new_setup_link(null) as b;
+grant select on links to anon;
+set role anon;
+do $$
+declare la text := (select a from links);
+declare lb text := (select b from links);
+declare c text; c2 text; s jsonb; n int;
+begin
+  begin perform tinsel_private.new_setup_link('x'); raise exception 'guests can make setup links';
+  exception when insufficient_privilege then null; end;
+  assert public.setup_status(la) = 'ready' and public.setup_status('nope-nope-nope-nope') = 'unknown', 'status';
+  begin perform public.setup_event('nope-nope-nope-nope', 'X', 'Jo', 'long-enough-pin', true); raise exception 'unknown link worked';
+  exception when no_data_found then null; end;
+  begin perform public.setup_event(la, 'X', 'Jo', 'short', true); raise exception 'short PIN allowed';
+  exception when raise_exception then null; end;
+  begin perform public.setup_event(la, 'X', '  ', 'long-enough-pin', true); raise exception 'no name allowed';
+  exception when invalid_parameter_value then null; end;
+  assert public.setup_status(la) = 'ready', 'failed tries used the link';
+
+  -- With the starter plan
+  c := public.setup_event(la, ' The Smiths’ Christmas ', ' Jo ', 'jo-pin-123456', true);
+  assert c ~ '^[A-Za-z0-9_-]{22}$', 'code ' || c;
+  s := public.event_snapshot(c);
+  assert s -> 'event' ->> 'name' = 'The Smiths’ Christmas' and s -> 'event' ->> 'hostName' = 'Jo', 'event ' || (s ->> 'event');
+  assert jsonb_array_length(s -> 'blocks') = 6, 'starter blocks ' || jsonb_array_length(s -> 'blocks');
+  assert jsonb_array_length(s -> 'gigs') = 25, 'starter gigs ' || jsonb_array_length(s -> 'gigs');
+  assert not exists (select 1 from jsonb_array_elements(s -> 'gigs') g where jsonb_array_length(g -> 'suggested') > 0 or g ->> 'taken_by' is not null), 'starter has names';
+  assert not exists (select 1 from jsonb_array_elements(s -> 'blocks') b where b ->> 'starts_at' is not null), 'starter has times';
+  assert not exists (select 1 from jsonb_array_elements(s -> 'gigs') g left join jsonb_array_elements(s -> 'blocks') b on b ->> 'id' = g ->> 'block_id' where b is null), 'gig in a missing block';
+  select count(*) into n from jsonb_array_elements(s -> 'items'); assert n = 61, 'starter items ' || n;
+  assert s::text !~* 'riesling|Max, Ruby|Oonst|Darra|Hayley', 'family details in the starter';
+  assert public.host_check(c, 'jo-pin-123456'), 'host PIN works';
+  assert public.setup_status(la) = 'used', 'link not used up';
+  -- Used: the same PIN gets the same code back, anything else is refused
+  assert public.setup_event(la, 'Other', 'Someone', 'jo-pin-123456', false) = c, 'lost reply not recoverable';
+  assert (select count(*) from jsonb_array_elements(public.event_snapshot(c) -> 'gigs')) = 25, 'second call changed the event';
+  begin perform public.setup_event(la, 'Other', 'Someone', 'another-pin-99', true); raise exception 'used link made another';
+  exception when invalid_parameter_value then null; end;
+
+  -- Empty
+  c2 := public.setup_event(lb, '', 'Sam', 'sam-pin-123456', false);
+  s := public.event_snapshot(c2);
+  assert s -> 'event' ->> 'name' = 'Christmas', 'default name';
+  assert jsonb_array_length(s -> 'blocks') = 5 and jsonb_array_length(s -> 'gigs') = 0, 'empty event not empty';
+  assert c2 <> c, 'same code twice';
+end $$;
+reset role;
