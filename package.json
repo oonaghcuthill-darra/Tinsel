@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
-    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/stack-sans-headline": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
     "react": "^19.3.1",
