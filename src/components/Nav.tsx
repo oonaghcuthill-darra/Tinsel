@@ -30,7 +30,7 @@ const ICONS: Record<Route, JSX.Element> = {
   ),
   host: <path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4l-5.1 2.7 1-5.6-4.1-4 5.7-.8Z" />,
 }
-const LABELS: Record<Route, string> = { gigs: 'Gigs', plan: 'Plan', person: 'By person', playlist: 'Playlist', host: 'Host' }
+const LABELS: Record<Route, string> = { gigs: 'Gigs', plan: 'Plan', person: 'Food list', playlist: 'Playlist', host: 'Host' }
 
 export function Nav({ route, host }: { route: Route; host: boolean }) {
   const tabs: Route[] = host || route === 'host' ? ['gigs', 'plan', 'person', 'playlist', 'host'] : ['gigs', 'plan', 'person', 'playlist']

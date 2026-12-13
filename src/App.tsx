@@ -115,9 +115,8 @@ export function App() {
   const open = total - taken
   const sleeps = sleepsToGo(new Date())
 
-  return (
-    <div id="app">
-      <div className="garland" aria-hidden="true" />
+  // On the Gigs page the header scrolls away with the cards, so it goes inside the page there.
+  const header = (
       <header>
         <div className="hd">
           <h1>
@@ -142,6 +141,12 @@ export function App() {
           <small>{!snap ? 'Loading the plan' : open === 0 ? 'Every gig has someone 🎉' : open === 1 ? '1 gig still needs someone' : `${open} gigs still need someone`}</small>
         </button>
       </header>
+  )
+
+  return (
+    <div id="app">
+      <div className="garland" aria-hidden="true" />
+      {!(ctx && route === 'gigs') && header}
 
       {!ctx ? (
         <div className="empty" role={error ? 'alert' : 'status'}>
@@ -168,7 +173,7 @@ export function App() {
         </div>
       ) : (
         <TinselContext.Provider value={ctx}>
-          {route === 'gigs' && <Gigs idx={idx} setIdx={setIdx} jump={jump} hint={!!seen && !naming} />}
+          {route === 'gigs' && <Gigs idx={idx} setIdx={setIdx} jump={jump} hint={!!seen && !naming} header={header} />}
           {route === 'plan' && <Plan />}
           {route === 'person' && <Person />}
           {route === 'playlist' && <Playlist />}
