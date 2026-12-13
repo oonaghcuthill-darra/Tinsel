@@ -10,7 +10,7 @@ import { useLocal } from './lib/local'
 import { orderGigs } from './lib/names'
 import { navigate, useRoute } from './lib/router'
 import { sleepsToGo } from './lib/sleeps'
-import { Gigs, firstGigFor } from './pages/Gigs'
+import { Gigs } from './pages/Gigs'
 import { Host } from './pages/Host'
 import { Person } from './pages/Person'
 import { Plan } from './pages/Plan'
@@ -43,14 +43,6 @@ export function App() {
     setIdx(i)
     setJump((n) => n + 1)
   }, [])
-
-  // On the first load, open on the first open gig suggested for this person.
-  const landed = useRef(false)
-  useEffect(() => {
-    if (!snap || landed.current || !seen) return
-    landed.current = true
-    goTo(firstGigFor(me, orderGigs(snap.blocks, snap.gigs)))
-  }, [snap, seen, me, goTo])
 
   // Secret host link: /?host=PIN unlocks this device, then the PIN leaves the address bar.
   // A stored PIN is checked once per visit, in case it has been changed.
@@ -204,9 +196,11 @@ export function App() {
                 setMe(n)
                 setSeen('1')
                 setNaming(false)
-                if (!naming) navigate('gigs')
-                landed.current = true
-                goTo(firstGigFor(n, orderGigs(ctx.snap.blocks, ctx.snap.gigs)))
+                // Everyone starts at the first card, in Christmas Day order. A name change keeps your place.
+                if (!naming) {
+                  navigate('gigs')
+                  goTo(0)
+                }
               }}
             />
           )}
