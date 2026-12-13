@@ -64,7 +64,7 @@ A setup link lets someone make their own Christmas without you doing it for them
 select 'https://tinsel-chrissy.vercel.app/new?t=' || tinsel_private.new_setup_link('For Jill');
 ```
 
-Send it to them. At `/new` they name their Christmas, add their name and a host PIN, and pick **A starter plan** (25 gigs across six courses, nobody suggested, all times TBC) or **Just the courses** (five courses, no gigs). They get two links back: one for guests and one, just for them, that opens Host tools unlocked. Opening a used link asks for the host PIN and gives the same two links again, so a lost link is never lost for good.
+Send it to them. At `/new` they name their Christmas, add their name and a host PIN, and pick **Starter plan** (25 gigs across six courses, nobody suggested, all times TBC) or **Just the courses** (five courses, no gigs). They get two links back: one for guests and one, just for them, that opens Host tools unlocked. Opening a used link asks for the host PIN and gives the same two links again, so a lost link is never lost for good.
 
 To see who's used theirs:
 

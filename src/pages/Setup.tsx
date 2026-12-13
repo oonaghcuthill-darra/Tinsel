@@ -113,18 +113,20 @@ function Form({ onDone }: { onDone: (code: string, pin: string) => void }) {
           id="starter"
           on={starter}
           onPick={() => setStarter(true)}
-          title="A starter plan"
-          text="25 gigs ready to hand out, most with a shopping list. Think oysters, a tomahawk, roasty pots, Christmas cake and sausages for the kids, over six courses from nibbles to games. Nobody’s on them yet and every time is TBC."
+          title="Starter plan"
+          lead="Give me a head start."
+          text="A plan with ready made gigs, from food to games. Just add your people."
         />
         <Option
           id="courses"
           on={!starter}
           onPick={() => setStarter(false)}
           title="Just the courses"
-          text="A blank board with five courses: nibbles, starters, mains, dessert and a kids’ table. No gigs yet. You add your own."
+          lead="I’ll build my own."
+          text="A blank board with courses and a kids’ table. Fill it with your own ideas."
         />
       </div>
-      <p className="note">Either way, you can add, change or delete gigs later in Host tools.</p>
+      <p className="note">Add, edit or delete gigs anytime in your host tools.</p>
 
       <p className="note" role="alert" style={{ color: 'var(--accent-ink)', fontWeight: 700 }}>
         {err}
@@ -137,7 +139,7 @@ function Form({ onDone }: { onDone: (code: string, pin: string) => void }) {
 }
 
 /** The link's been used. Its PIN brings the links back, in case the first reply got lost. */
-function Option(props: { id: string; on: boolean; onPick: () => void; title: string; text: string }) {
+function Option(props: { id: string; on: boolean; onPick: () => void; title: string; lead: string; text: string }) {
   return (
     <button
       type="button"
@@ -151,7 +153,9 @@ function Option(props: { id: string; on: boolean; onPick: () => void; title: str
       <i aria-hidden="true" />
       <span>
         <b id={`${props.id}-t`}>{props.title}</b>
-        <small id={`${props.id}-d`}>{props.text}</small>
+        <span id={`${props.id}-d`}>
+          <em>{props.lead}</em> <small>{props.text}</small>
+        </span>
       </span>
     </button>
   )
