@@ -310,11 +310,6 @@ function Dock({ gig }: { gig: Gig }) {
   return <Slider key={attempt} emoji={gig.emoji} title={gig.title} busy={busy} onAccept={accept} />
 }
 
-export function firstGigFor(me: string, gigs: Gig[]): number {
-  const i = gigs.findIndex((g) => !g.takenBy && suggestedForMe(me, g))
-  return i < 0 ? 0 : i
-}
-
 /** Glide to a nearby card. Further than two cards away, jump straight there. */
 function slideTo(d: HTMLElement, i: number) {
   const from = Math.round(d.scrollLeft / d.clientWidth)
