@@ -6,7 +6,7 @@
 -- Everyone else can still suggest a swap and vote.
 
 alter table public.settings drop constraint if exists settings_key_check;
-alter table public.settings add constraint settings_key_check check (key in ('spotify_playlist', 'swap_mode'));
+alter table public.settings add constraint settings_key_check check (key in ('spotify_playlist', 'swap_mode')) not valid; -- not valid: later migrations add keys, and this must still re-run
 
 -- Same as before, plus swap_mode.
 create or replace function public.host_set_setting(p_pin text, p_key text, p_value text) returns boolean

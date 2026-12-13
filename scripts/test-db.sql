@@ -88,7 +88,7 @@ begin
   begin perform public.host_set_setting('home-test-code-000', 'candy-cane-42', 'other', 'x'); raise exception 'unknown key allowed';
   exception when invalid_parameter_value then null; end;
   assert public.host_set_setting('home-test-code-000', 'candy-cane-42', 'spotify_playlist', ''), 'clear';
-  assert not exists (select 1 from public.settings), 'not cleared';
+  assert not exists (select 1 from public.settings where key = 'spotify_playlist'), 'not cleared';
 end $$;
 
 -- Recipes (third migration)
@@ -134,14 +134,16 @@ begin
   assert not public.host_save_gig('home-test-code-000', 'wrong', jsonb_build_object('id', g, 'blockId', 'mains', 'title', 'X', 'recipe', null)), 'bad pin saved recipe';
 end $$;
 
--- Recipe searches: 30 a day, then no more
+-- Recipe searches: 20 a day for each event, then no more
 do $$
 declare n int := 0;
 begin
-  for i in 1..35 loop
-    if public.claim_recipe_search() then n := n + 1; end if;
+  for i in 1..25 loop
+    if public.claim_recipe_search('home-test-code-000') then n := n + 1; end if;
   end loop;
-  assert n = 30, 'daily search limit ' || n;
+  assert n = 20, 'daily search limit per event ' || n;
+  begin perform public.claim_recipe_search('no-such-code-00000'); raise exception 'unknown event searched';
+  exception when no_data_found then null; end;
 end $$;
 
 -- Instant swaps: off by default, then for owners, then for everyone
@@ -329,13 +331,60 @@ begin
 end $$;
 reset role;
 
--- Every public function a guest can call takes the event code first (except the recipe counter)
+-- Every public function a guest can call takes the event code first
 do $$
 declare t text;
 begin
   select string_agg(p.proname, ', ') into t from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname not in ('claim_recipe_search')
     and (p.proargnames is null or p.proargnames[1] <> 'p_event');
   assert t is null, 'public functions without an event code: ' || t;
+end $$;
+
+-- Stage 2: host name, weather place, Secret Santa, and the overall recipe limit
+do $$
+declare jill text := (select jill from codes);
+declare joe text := (select joe from codes);
+declare s jsonb; n int := 0; c text;
+begin
+  -- The home event keeps its town and its Secret Santa reminder; new events have neither
+  s := public.event_snapshot('home-test-code-000');
+  assert s -> 'event' ->> 'hostName' = 'Oonst', 'home host ' || (s -> 'event' ->> 'hostName');
+  assert exists (select 1 from jsonb_array_elements(s -> 'settings') x where x ->> 'key' = 'weather_place' and x ->> 'value' like 'Avoca Beach|%|Australia/Sydney'), 'home weather';
+  assert exists (select 1 from jsonb_array_elements(s -> 'settings') x where x ->> 'key' = 'secret_santa' and x ->> 'value' = 'TBC'), 'home Secret Santa';
+  assert not exists (select 1 from jsonb_array_elements(public.event_snapshot(joe) -> 'settings') x where x ->> 'key' in ('weather_place', 'secret_santa')), 'Joe has home settings';
+
+  -- Host name: only with the PIN, blank clears it, and only for that event
+  assert not public.host_set_host_name(jill, 'wrong-pin-0000', 'Hacker'), 'bad pin renamed host';
+  assert public.host_set_host_name(jill, 'jill-pin-1234', '  Jill   Smith  '), 'rename';
+  assert public.event_snapshot(jill) -> 'event' ->> 'hostName' = 'Jill Smith', 'host name ' || (public.event_snapshot(jill) -> 'event' ->> 'hostName');
+  assert public.event_snapshot(joe) -> 'event' ->> 'hostName' = 'Joe', 'Jill renamed Joe';
+  assert public.host_set_host_name(jill, 'jill-pin-1234', '  '), 'clear';
+  assert public.event_snapshot(jill) -> 'event' ->> 'hostName' is null, 'host name not cleared';
+
+  -- Weather place: name, latitude, longitude, time zone, all checked (Joe was locked out above)
+  delete from tinsel_private.host_failures;
+  assert public.host_set_setting(joe, 'joe-pin-12345', 'weather_place', 'Darwin|-12.46113|130.84185|Australia/Darwin'), 'Darwin';
+  foreach c in array array['Darwin', 'Darwin|-12.4|130.8', 'Darwin|-95|130.8|Australia/Darwin', 'Darwin|-12.4|190|Australia/Darwin',
+    'Darwin|-12.4|130.8|Mars/Olympus', 'Darwin|x|130.8|Australia/Darwin', '|-12.4|130.8|Australia/Darwin', 'A|B|C|D|E'] loop
+    begin perform public.host_set_setting(joe, 'joe-pin-12345', 'weather_place', c); raise exception 'bad place allowed: %', c;
+    exception when invalid_parameter_value then null; end;
+  end loop;
+  assert (select value from public.settings where event_id = tinsel_private.event_id(joe) and key = 'weather_place') like 'Darwin|%', 'bad place replaced good';
+  -- Secret Santa: the budget, trimmed to 30; blank turns it off
+  assert public.host_set_setting(joe, 'joe-pin-12345', 'secret_santa', repeat('$', 40)), 'santa';
+  assert char_length((select value from public.settings where event_id = tinsel_private.event_id(joe) and key = 'secret_santa')) = 30, 'budget not trimmed';
+  assert public.host_set_setting(joe, 'joe-pin-12345', 'secret_santa', ''), 'santa off';
+  assert not exists (select 1 from public.settings where event_id = tinsel_private.event_id(joe) and key = 'secret_santa'), 'santa still on';
+
+  -- All events together: 300 searches a day
+  delete from tinsel_private.recipe_search_days;
+  delete from tinsel_private.recipe_search_event_days;
+  for e in 1..16 loop
+    c := tinsel_private.create_event('Search test ' || e, 'Host', 'search-pin-' || e);
+    for i in 1..20 loop
+      if public.claim_recipe_search(c) then n := n + 1; end if;
+    end loop;
+  end loop;
+  assert n = 300, 'overall search limit ' || n;
 end $$;

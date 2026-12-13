@@ -1,15 +1,17 @@
 import { useTinselCtx } from '../context'
 import { joinNames, kind, orderGigs } from '../lib/names'
 import { Weather } from '../components/Weather'
+import { parsePlace } from '../lib/weather'
 
 export function Plan() {
   const { snap, openGig } = useTinselCtx()
   const gigs = orderGigs(snap.blocks, snap.gigs)
   const blocks = [...snap.blocks].sort((a, b) => a.position - b.position)
   const done = gigs.filter((g) => g.takenBy).length
+  const place = parsePlace(snap.settings.weather_place)
   return (
     <main className="page" aria-label="Plan">
-      <Weather />
+      {place && <Weather place={place} />}
       <p className="sum">
         {done} of {gigs.length} locked in. Italic names are suggestions. Tap a gig to see its card, take it or suggest a swap.
       </p>

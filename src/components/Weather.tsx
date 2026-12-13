@@ -1,22 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PARTY, confidence, daysUntil, describe, fetchForecast, uvLabel, type Forecast } from '../lib/weather'
+import { localKey } from '../lib/event'
+import { confidence, daysUntil, describe, fetchForecast, uvLabel, type Forecast, type Place } from '../lib/weather'
 
-const KEY = 'tinsel.weather.v1'
+const KEY = localKey('weather.v2')
 const STALE_MS = 5 * 60 * 1000
 
-function cached(): Forecast | null {
+type Cached = Forecast & { at?: string }
+const where = (p: Place) => `${p.latitude},${p.longitude}`
+
+function cached(place: Place): Forecast | null {
   try {
-    const f = JSON.parse(localStorage.getItem(KEY) || 'null') as Forecast | null
-    // Recount the days, in case the cached copy is from an earlier day.
-    return f && { ...f, daysOut: daysUntil() }
+    const f = JSON.parse(localStorage.getItem(KEY) || 'null') as Cached | null
+    // Only for the same place, and recount the days in case the copy is from an earlier day.
+    return f && f.at === where(place) ? { ...f, daysOut: daysUntil(place.timezone) } : null
   } catch {
     return null
   }
 }
 
-/** Christmas Day forecast card. Shows the last copy straight away, then fetches the latest. */
-export function Weather() {
-  const [f, setF] = useState<Forecast | null>(cached)
+/** Christmas Day forecast card for the event's town. Shows the last copy straight away, then fetches the latest. */
+export function Weather({ place }: { place: Place }) {
+  return <Forecaster key={where(place)} place={place} />
+}
+
+function Forecaster({ place }: { place: Place }) {
+  const [f, setF] = useState<Forecast | null>(() => cached(place))
   const [state, setState] = useState<'loading' | 'ok' | 'none' | 'error'>(f ? 'ok' : 'loading')
   const last = useRef(0)
 
@@ -24,12 +32,12 @@ export function Weather() {
     if (Date.now() - last.current < STALE_MS) return
     last.current = Date.now()
     try {
-      const next = await fetchForecast()
+      const next = await fetchForecast(place)
       if (next) {
         setF(next)
         setState('ok')
         try {
-          localStorage.setItem(KEY, JSON.stringify(next))
+          localStorage.setItem(KEY, JSON.stringify({ ...next, at: where(place) }))
         } catch {
           /* private mode */
         }
@@ -38,7 +46,7 @@ export function Weather() {
       last.current = 0
       setState((s) => (s === 'ok' ? s : 'error'))
     }
-  }, [])
+  }, [place])
 
   useEffect(() => {
     load()
@@ -47,11 +55,11 @@ export function Weather() {
     return () => document.removeEventListener('visibilitychange', wake)
   }, [load])
 
-  if (daysUntil() < 0) return null
+  if (daysUntil(place.timezone) < 0) return null
 
   const head = (
     <span className="wx-k">
-      Christmas Day · {PARTY.place}
+      Christmas Day · {place.name}
     </span>
   )
 
@@ -77,7 +85,7 @@ export function Weather() {
   const c = confidence(f)
   const w = describe(f.code)
   const round = (x: number | null) => (x === null ? '–' : Math.round(x))
-  const time = new Date(f.fetchedAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: PARTY.timezone })
+  const time = new Date(f.fetchedAt).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: place.timezone })
 
   return (
     <section className="wx" aria-label="Christmas Day weather">

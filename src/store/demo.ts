@@ -1,5 +1,6 @@
 import type { Api, Item, Recipe, Snapshot } from '../types'
 import { lc } from '../lib/names'
+import { parsePlace } from '../lib/weather'
 import { seedSnapshot } from './seed'
 
 /**
@@ -18,7 +19,12 @@ export function demoApi(): Api {
   function read(): Snapshot {
     try {
       const raw = localStorage.getItem(KEY)
-      if (raw) return { settings: {}, ...JSON.parse(raw) }
+      if (raw) {
+        const saved = JSON.parse(raw)
+        // Demo state saved before events: fill in what it's missing.
+        const seed = seedSnapshot()
+        return { ...seed, ...saved, event: saved.event ?? seed.event, settings: saved.settings ?? seed.settings }
+      }
     } catch {
       /* fall through */
     }
@@ -177,10 +183,16 @@ export function demoApi(): Api {
       const v = value.trim()
       if (key === 'spotify_playlist' && v && !/^https:\/\/(open\.spotify\.com|spotify\.link)\/\S*$/.test(v)) throw new Error('That doesn’t look like a Spotify link')
       if (key === 'swap_mode' && v && !['host', 'owners', 'everyone'].includes(v)) throw new Error('Unknown swap setting')
+      if (key === 'weather_place' && v && !parsePlace(v)) throw new Error('That place doesn’t look right')
       write((s) => {
-        if (v) s.settings[key] = v
+        if (v) s.settings[key] = key === 'secret_santa' ? v.slice(0, 30) : v
         else delete s.settings[key]
       })
+      return true
+    },
+    async hostSetHostName(pin, name) {
+      if (!host(pin)) return false
+      write((s) => (s.event.hostName = name.replace(/\s+/g, ' ').trim().slice(0, 20) || null))
       return true
     },
     async hostSetCrew(pin, names) {

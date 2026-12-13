@@ -7,6 +7,7 @@ type Seed = { blocks: { id: string; name: string; startsAt: string | null }[]; c
 export function seedSnapshot(): Snapshot {
   const s = seed as Seed
   return {
+    event: { name: 'Christmas', hostName: 'Oonst' },
     blocks: s.blocks.map((b, i) => ({ id: b.id, name: b.name, startsAt: b.startsAt, position: i })),
     gigs: s.gigs.map((g) => ({
       id: g.id,
@@ -24,6 +25,7 @@ export function seedSnapshot(): Snapshot {
     extras: [],
     ideas: [],
     crew: [...s.crew],
-    settings: {},
+    // The demo shows what the home event has: the forecast for Avoca Beach and the Secret Santa reminder.
+    settings: { weather_place: 'Avoca Beach|-33.4667|151.4333|Australia/Sydney', secret_santa: 'TBC' },
   }
 }

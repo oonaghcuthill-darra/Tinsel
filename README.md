@@ -22,7 +22,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`, then `20261219000000_event_settings.sql`.
 3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
@@ -53,6 +53,8 @@ Every Christmas is its own event with its own gigs, crew, plan, playlist and hos
   ```
 
 The repo is public, so an event's code never goes in it or in the app. The family's old address, `tinsel-chrissy.vercel.app`, is sent to the home event by `api/home.ts`, which reads the code from the `HOME_EVENT` setting in Vercel.
+
+Each host sets their own event up in **Host tools**: their name (guests see it where it says who picks swaps and adds the playlist), the town for the Christmas Day forecast (no town, no forecast card), and whether there's a Secret Santa reminder, with its budget. The home event starts with Avoca Beach and the reminder on, budget TBC.
 
 Opened without a code, the live app asks for the host's link. Without a database it runs the demo, as before.
 
@@ -88,7 +90,7 @@ To switch it on:
 
 1. Create an API key at console.anthropic.com. Set a monthly spend limit on its workspace while you're there.
 2. In Vercel, add it under **Settings → Environment Variables** as `ANTHROPIC_API_KEY` (Production). No `VITE_` prefix: it must never reach the browser.
-3. Run `supabase/migrations/20261214000000_recipe_search.sql` in the Supabase SQL Editor. It allows 30 searches a day.
+3. Run `supabase/migrations/20261214000000_recipe_search.sql` in the Supabase SQL Editor. Then also run `20261219000000_event_settings.sql`. Each event gets 20 searches a day, and all events together 300. The app sends its event code in a header, so only someone with an event's link can search.
 4. Redeploy.
 
 Each dish is only searched once: the answer is cached by Vercel for a month. Tinsel waits until typing pauses and needs four letters, so half-typed names are rarely searched. Opening an existing gig never searches its title. Without the key, the button explains that search isn't switched on and pasting a link still works.

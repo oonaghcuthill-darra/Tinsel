@@ -5,12 +5,38 @@
  * the confidence rating.
  */
 
-export const PARTY = {
-  place: 'Avoca Beach',
-  latitude: -33.4667,
-  longitude: 151.4333,
-  date: '2026-12-25',
-  timezone: 'Australia/Sydney',
+export const CHRISTMAS = '2026-12-25'
+
+/** Where the party is: each event's host picks it, stored as "Name|latitude|longitude|Time/Zone". */
+export type Place = { name: string; latitude: number; longitude: number; timezone: string }
+
+export function parsePlace(s: string | undefined): Place | null {
+  const p = (s ?? '').split('|')
+  if (p.length !== 4 || !p[0].trim()) return null
+  const latitude = Number(p[1]), longitude = Number(p[2])
+  if (!p[1] || !p[2] || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null
+  try {
+    new Intl.DateTimeFormat('en-AU', { timeZone: p[3] })
+  } catch {
+    return null
+  }
+  return { name: p[0].trim(), latitude, longitude, timezone: p[3] }
+}
+
+/** Six decimal places at most, which is what the database accepts. */
+const coord = (x: number) => String(Math.round(x * 1e6) / 1e6)
+export const placeSetting = (p: Place) => [p.name.replace(/\|/g, ' ').trim().slice(0, 60), coord(p.latitude), coord(p.longitude), p.timezone].join('|')
+
+/** Towns that match a name, from Open-Meteo's free geocoding (no key, open to browsers). */
+export async function searchPlaces(name: string, signal?: AbortSignal): Promise<(Place & { area: string })[]> {
+  const q = new URLSearchParams({ name: name.trim(), count: '6', language: 'en', format: 'json' })
+  const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + q, { signal })
+  if (!res.ok) throw new Error('Couldn’t search for places. Try again.')
+  const body = await res.json().catch(() => null)
+  type Hit = { name: string; latitude: number; longitude: number; timezone?: string; admin1?: string; country?: string }
+  return ((body?.results ?? []) as Hit[])
+    .filter((r) => r.timezone && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+    .map((r) => ({ name: r.name, latitude: r.latitude, longitude: r.longitude, timezone: r.timezone!, area: [r.admin1, r.country].filter(Boolean).join(', ') }))
 }
 
 /** Independent models compared for agreement. Ones that can't see that far ahead come back empty. */
@@ -35,23 +61,23 @@ export type Forecast = {
 export type Confidence = { level: 'Low' | 'Medium' | 'High'; score: number; why: string }
 
 /** Today's date where the party is, as YYYY-MM-DD. */
-function localToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: PARTY.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+function localToday(timezone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
 
-export function daysUntil(date = PARTY.date, now = new Date()): number {
-  return Math.round((Date.parse(date) - Date.parse(localToday(now))) / 86_400_000)
+export function daysUntil(timezone: string, date = CHRISTMAS, now = new Date()): number {
+  return Math.round((Date.parse(date) - Date.parse(localToday(timezone, now))) / 86_400_000)
 }
 
-export async function fetchForecast(signal?: AbortSignal): Promise<Forecast | null> {
-  const daysOut = daysUntil()
+export async function fetchForecast(place: Place, signal?: AbortSignal): Promise<Forecast | null> {
+  const daysOut = daysUntil(place.timezone)
   if (daysOut < 0) return null
   const q = new URLSearchParams({
-    latitude: String(PARTY.latitude),
-    longitude: String(PARTY.longitude),
-    timezone: PARTY.timezone,
-    start_date: PARTY.date,
-    end_date: PARTY.date,
+    latitude: String(place.latitude),
+    longitude: String(place.longitude),
+    timezone: place.timezone,
+    start_date: CHRISTMAS,
+    end_date: CHRISTMAS,
     daily: VARS.join(','),
     models: ['best_match', ...MODELS].join(','),
   })
