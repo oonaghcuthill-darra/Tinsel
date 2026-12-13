@@ -32,7 +32,18 @@ function NoLink() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
+// The family's own address. Vercel serves the page itself at "/" before any rewrite runs, so
+// the server redirect in vercel.json never sees it. Without a code here, go through the same
+// redirect (api/home.ts), which knows the family's code. Keep in step with vercel.json.
+const HOME_HOST = 'tinsel-chrissy.vercel.app'
+const toHome = live && !eventCode && location.hostname === HOME_HOST
+
+if (toHome) {
+  const q = new URLSearchParams(location.search)
+  const to = location.pathname.replace(/^\/+|\/+$/g, '')
+  if (to) q.set('to', to)
+  location.replace('/api/home' + (q.size ? '?' + q : ''))
+} else createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {live && !eventCode ? <NoLink /> : <App />}
     {/* Vercel Web Analytics: page views only, no cookies. The address is sent without its
