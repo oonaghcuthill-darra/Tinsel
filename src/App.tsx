@@ -161,7 +161,7 @@ export function App() {
         </div>
       ) : (
         <TinselContext.Provider value={ctx}>
-          {route === 'gigs' && <Gigs idx={idx} setIdx={setIdx} jump={jump} />}
+          {route === 'gigs' && <Gigs idx={idx} setIdx={setIdx} jump={jump} hint={!!seen && !naming} />}
           {route === 'plan' && <Plan />}
           {route === 'person' && <Person />}
           {route === 'playlist' && <Playlist />}

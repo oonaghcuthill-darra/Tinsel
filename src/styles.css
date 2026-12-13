@@ -94,6 +94,17 @@ header h1 small { display: block; margin-top: 4px; font: 400 13px/1.3 "DM Sans",
 .msg button { color: var(--muted); text-decoration: underline; font-size: 14px; min-height: 44px; padding: 0 12px }
 .bit { position: fixed; z-index: 20; pointer-events: none; font-size: 24px }
 
+/* First-visit hint: the card nudges left to show the next one, then the slider teases right */
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0 }
+@keyframes hint-card { 0%, 100% { transform: none } 25%, 55% { transform: translateX(-56px) } 80% { transform: none } }
+@keyframes hint-thumb { 0%, 100% { transform: none } 35%, 52% { transform: translateX(118px) } 80% { transform: none } }
+@keyframes hint-fill { 0%, 100% { --p: 0 } 35%, 52% { --p: .42 } 80% { --p: 0 } }
+.hinting .slide { animation: hint-card 1.6s cubic-bezier(.4, 0, .2, 1) .1s both }
+.hinting .thumb { animation: hint-thumb 1.6s cubic-bezier(.4, 0, .2, 1) 1.9s both }
+.hinting .track { animation: hint-fill 1.6s cubic-bezier(.4, 0, .2, 1) 1.9s both }
+.hinting #dots { color: var(--accent-ink); font-weight: 700 }
+@media (prefers-reduced-motion: reduce) { .hinting .slide, .hinting .thumb, .hinting .track { animation: none } }
+
 /* Floating nav */
 #views { flex: 0 0 auto; display: flex; gap: 4px; margin: 2px 14px max(6px, calc(env(safe-area-inset-bottom, 0px) - 20px)); margin-left: max(14px, env(safe-area-inset-left)); margin-right: max(14px, env(safe-area-inset-right)); padding: 5px; background: var(--card); border: 2px solid var(--edge); border-radius: 99px; box-shadow: 4px 5px 0 var(--drop) }
 #views a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 12px; padding: 8px 0 6px; border-radius: 99px; min-height: 44px }

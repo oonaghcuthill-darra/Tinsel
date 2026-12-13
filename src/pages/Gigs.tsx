@@ -3,11 +3,11 @@ import { oops, useTinselCtx } from '../context'
 import { burst } from '../components/confetti'
 import { Slider } from '../components/Slider'
 import { isMe, joinNames, lc, orderGigs, suggestedForMe } from '../lib/names'
-import { reducedMotion } from '../lib/local'
+import { reducedMotion, useLocal } from '../lib/local'
 import { RecipeView } from '../components/Recipe'
 import type { Gig } from '../types'
 
-export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: number }) {
+export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: number; hint: boolean }) {
   const { snap, me } = useTinselCtx()
   const gigs = orderGigs(snap.blocks, snap.gigs)
   const blocks = [...snap.blocks].sort((a, b) => a.position - b.position)
@@ -19,6 +19,33 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
   // A card showing its recipe takes over the counter and slider's space.
   const [reading, setReading] = useState(false)
   useEffect(() => setReading(false), [idx])
+
+  // First visit only: nudge the card to show it swipes, then tease the slider.
+  // Any tap, key or swipe ends it, and it never comes back on this phone.
+  const [hinted, setHinted] = useLocal('tinsel.hinted')
+  const [hinting, setHinting] = useState(false)
+  const canHint = props.hint && !hinted && !!gig && !gig.takenBy && !reading
+  useEffect(() => {
+    if (!canHint) return
+    const t = window.setTimeout(() => setHinting(true), 800)
+    return () => window.clearTimeout(t)
+  }, [canHint])
+  useEffect(() => {
+    if (!hinting) return
+    const t = window.setTimeout(() => stopHint(), reducedMotion() ? 6000 : 4200)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hinting])
+  const stopHint = () => {
+    if (!canHint && !hinting) return
+    setHinting(false)
+    setHinted('1')
+  }
+  // Moving to another card any other way (a tab, the crew sheet) also ends it.
+  useEffect(() => {
+    if (hinting) stopHint()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx])
 
   // Land on the current card without animating when the page opens or resizes.
   const idxRef = useRef(idx)
@@ -82,7 +109,7 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
     )
 
   return (
-    <main className={'gigs' + (reading ? ' reading' : '')} aria-label="Gigs">
+    <main className={'gigs' + (reading ? ' reading' : '') + (hinting ? ' hinting' : '')} aria-label="Gigs" onPointerDownCapture={stopHint} onKeyDownCapture={stopHint} onWheelCapture={stopHint}>
       <nav id="tabs" aria-label="Run sheet" ref={tabs}>
         {blocks.map((b) => {
           const first = gigs.findIndex((g) => g.blockId === b.id)
@@ -103,7 +130,7 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
         ))}
       </div>
       <div id="dots" aria-live="polite" inert={reading}>
-        {idx + 1} of {gigs.length}
+        {hinting ? 'Swipe for more gigs. Slide to take this one.' : `${idx + 1} of ${gigs.length}`}
       </div>
       <div id="dock" inert={reading}>{gig && <Dock key={gig.id + ':' + (gig.takenBy ?? '')} gig={gig} />}</div>
     </main>
