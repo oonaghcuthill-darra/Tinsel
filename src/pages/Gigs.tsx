@@ -7,12 +7,15 @@ import { reducedMotion, useLocal } from '../lib/local'
 import { RecipeView } from '../components/Recipe'
 import type { Gig } from '../types'
 
-export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: number; hint: boolean }) {
+export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: number; hint: boolean; header: React.ReactNode }) {
   const { snap, me } = useTinselCtx()
   const gigs = orderGigs(snap.blocks, snap.gigs)
   const blocks = [...snap.blocks].sort((a, b) => a.position - b.position)
   const deck = useRef<HTMLDivElement>(null)
   const tabs = useRef<HTMLElement>(null)
+  const page = useRef<HTMLElement>(null)
+  const dots = useRef<HTMLDivElement>(null)
+  const dock = useRef<HTMLDivElement>(null)
   const idx = Math.min(props.idx, Math.max(0, gigs.length - 1))
   const gig = gigs[idx]
   const firstJump = useRef(true)
@@ -65,6 +68,39 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
     return () => ro.disconnect()
   }, [gigs.length])
 
+  // The page scrolls, and only the course tabs stay put. The deck is as tall as the space left
+  // on screen, so a short card sits where it always has, with the slider in view. A taller card
+  // makes the deck taller instead of being cut off; scroll down to reach its slider. While a card
+  // shows its recipe, the deck fills the screen and the recipe scrolls inside the card.
+  const [deckH, setDeckH] = useState<number | null>(null)
+  const below = useRef(0)
+  useLayoutEffect(() => {
+    const m = page.current
+    const d = deck.current
+    if (!m || !d) return
+    const measure = () => {
+      const head = m.querySelector('header')
+      const above = (head?.offsetHeight ?? 0) + (tabs.current?.offsetHeight ?? 0)
+      if (!reading) below.current = (dots.current?.offsetHeight ?? 0) + (dock.current?.offsetHeight ?? 0)
+      const room = Math.floor(m.clientHeight - above - (reading ? 0 : below.current))
+      const s = d.children[idx] as HTMLElement | undefined
+      const c = s?.firstElementChild as HTMLElement | null | undefined
+      let need = 0
+      if (s && c && !reading) {
+        const cs = getComputedStyle(s)
+        need = Math.ceil(c.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom))
+      }
+      setDeckH(Math.max(room, need, 160))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(m)
+    const c = d.children[idx]?.firstElementChild
+    if (c) ro.observe(c)
+    if (dock.current) ro.observe(dock.current)
+    return () => ro.disconnect()
+  }, [idx, reading, gigs.length])
+
   // A tab, the crew sheet or sign-in asked to go to a card.
   useEffect(() => {
     if (firstJump.current) return void (firstJump.current = false)
@@ -102,6 +138,7 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
   if (!gigs.length)
     return (
       <main className="gigs" aria-label="Gigs">
+        {props.header}
         <div className="empty">
           <div className="emo">🎁</div>No gigs yet. The host can add some.
         </div>
@@ -109,7 +146,8 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
     )
 
   return (
-    <main className={'gigs' + (reading ? ' reading' : '') + (hinting ? ' hinting' : '')} aria-label="Gigs" onPointerDownCapture={stopHint} onKeyDownCapture={stopHint} onWheelCapture={stopHint}>
+    <main ref={page} className={'gigs' + (reading ? ' reading' : '') + (hinting ? ' hinting' : '')} aria-label="Gigs" onPointerDownCapture={stopHint} onKeyDownCapture={stopHint} onWheelCapture={stopHint}>
+      {props.header}
       <nav id="tabs" aria-label="Run sheet" ref={tabs}>
         {blocks.map((b) => {
           const first = gigs.findIndex((g) => g.blockId === b.id)
@@ -122,17 +160,17 @@ export function Gigs(props: { idx: number; setIdx: (i: number) => void; jump: nu
           )
         })}
       </nav>
-      <div id="deck" ref={deck} onScroll={onScroll} onKeyDown={onKey} tabIndex={0} aria-label="Christmas Day gigs. Use the arrow keys to move between gigs." aria-roledescription="carousel">
+      <div id="deck" ref={deck} style={deckH ? { height: deckH } : undefined} onScroll={onScroll} onKeyDown={onKey} tabIndex={0} aria-label="Christmas Day gigs. Use the arrow keys to move between gigs." aria-roledescription="carousel">
         {gigs.map((g, i) => (
           <section className="slide" key={g.id} aria-roledescription="slide" aria-label={`${i + 1} of ${gigs.length}`} aria-hidden={i !== idx} inert={i !== idx}>
             <GigCard gig={g} me={me} active={i === idx} onReading={setReading} />
           </section>
         ))}
       </div>
-      <div id="dots" aria-live="polite" inert={reading}>
+      <div id="dots" ref={dots} aria-live="polite" inert={reading}>
         {hinting ? 'Swipe for more gigs. Slide to take this one.' : `${idx + 1} of ${gigs.length}`}
       </div>
-      <div id="dock" inert={reading}>{gig && <Dock key={gig.id + ':' + (gig.takenBy ?? '')} gig={gig} />}</div>
+      <div id="dock" ref={dock} inert={reading}>{gig && <Dock key={gig.id + ':' + (gig.takenBy ?? '')} gig={gig} />}</div>
     </main>
   )
 }

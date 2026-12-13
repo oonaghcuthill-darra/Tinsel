@@ -86,7 +86,7 @@ function HostTools({ lock }: { lock: () => void }) {
           Save
         </button>
       </form>
-      <p className="note">Separate names with commas or slashes. These show on the welcome screen and By person.</p>
+      <p className="note">Separate names with commas or slashes. These show on the welcome screen and the Food list.</p>
 
       <h3 className="grp" id="swap-h">Swaps</h3>
       <div className="chips wrap" role="radiogroup" aria-labelledby="swap-h">

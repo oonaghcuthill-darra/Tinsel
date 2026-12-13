@@ -44,7 +44,7 @@ export function Person() {
   }
 
   return (
-    <main className="page" aria-label="By person">
+    <main className="page" aria-label="Food list">
       <p className="sum">Pick a person to see their gigs.</p>
       <div className="chips" ref={chips} role="group" aria-label="People">
         {people.map((p) => (
