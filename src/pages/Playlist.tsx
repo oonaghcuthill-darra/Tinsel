@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useTinselCtx } from '../context'
+import { useTinselCtx, hostName } from '../context'
 import { navigate } from '../lib/router'
 import { embedUrl, playlistId } from '../lib/spotify'
 
@@ -15,6 +15,8 @@ function useDark() {
   }, [])
   return dark
 }
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 export function Playlist() {
   const { snap, hostPin } = useTinselCtx()
@@ -48,7 +50,7 @@ export function Playlist() {
       ) : (
         <div className="spot-empty">
           <span aria-hidden="true">🎶</span>
-          <p>Oonst hasn’t added the playlist yet. Check back soon.</p>
+          <p>{cap(hostName(snap))} hasn’t added the playlist yet. Check back soon.</p>
           {hostPin && (
             <button className="mini" onClick={() => navigate('host')}>
               Add it in Host tools

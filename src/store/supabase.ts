@@ -27,7 +27,9 @@ export function supabaseApi(url: string, key: string, code: string): Api {
       const snap = await rpc<Record<string, Row[]> | null>('event_snapshot', {})
       if (!snap) throw new NotFound('No event with that link')
       const { blocks, gigs, items, extras, ideas, votes, people, settings } = snap
+      const event = snap.event as unknown as Row
       return {
+        event: { name: event.name, hostName: event.hostName ?? null },
         blocks: blocks.map((b) => ({ id: b.id, name: b.name, startsAt: b.starts_at, position: b.position })),
         gigs: gigs.map((g) => ({
           id: g.id,
@@ -89,6 +91,7 @@ export function supabaseApi(url: string, key: string, code: string): Api {
     hostAddItem: (pin, gigId, text) => rpc('host_add_item', { p_pin: pin, p_gig: gigId, p_text: text }),
     hostRemoveItem: (pin, itemId) => rpc('host_remove_item', { p_pin: pin, p_id: num(itemId) }),
     hostSetCrew: (pin, names) => rpc('host_set_crew', { p_pin: pin, p_names: names }),
+    hostSetHostName: (pin, name) => rpc('host_set_host_name', { p_pin: pin, p_name: name }),
     hostSetSetting: (pin, key, value) => rpc('host_set_setting', { p_pin: pin, p_key: key, p_value: value }),
   }
 }

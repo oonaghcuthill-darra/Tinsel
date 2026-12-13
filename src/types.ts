@@ -21,14 +21,18 @@ export type Item = { id: string; gigId: string; text: string; position: number; 
 export type Extra = { id: string; person: string; text: string; done: boolean }
 export type Idea = { id: string; gigId: string; text: string; emoji: string | null; by: string; createdAt: string; votes: string[]; recipe?: Recipe | null }
 
+export type EventInfo = { name: string; hostName: string | null }
+
 export type Snapshot = {
+  /** The event itself: its name and who's hosting. */
+  event: EventInfo
   blocks: Block[]
   gigs: Gig[]
   items: Item[]
   extras: Extra[]
   ideas: Idea[]
   crew: string[]
-  /** Plan-wide settings, such as the Spotify playlist link. */
+  /** Plan-wide settings: spotify_playlist, swap_mode, weather_place ("Name|lat|lon|Time/Zone"), secret_santa (the budget). */
   settings: Record<string, string>
 }
 
@@ -70,7 +74,9 @@ export interface Api {
   hostRemoveItem(pin: string, itemId: string): Promise<boolean>
   hostSetCrew(pin: string, names: string[]): Promise<boolean>
   /** Empty value clears the setting. */
-  hostSetSetting(pin: string, key: 'spotify_playlist' | 'swap_mode', value: string): Promise<boolean>
+  /** Blank clears it, and guests see "the host". */
+  hostSetHostName(pin: string, name: string): Promise<boolean>
+  hostSetSetting(pin: string, key: 'spotify_playlist' | 'swap_mode' | 'weather_place' | 'secret_santa', value: string): Promise<boolean>
 }
 
 /** Who can swap a gig straight away. Everyone else suggests and votes. */

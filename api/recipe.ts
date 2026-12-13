@@ -377,19 +377,23 @@ export async function searchRecipePages(dish: string, create: Create): Promise<P
   return []
 }
 
-/** Counts a search against today's limit. True when there's room. */
-export async function claimSearch(env = process.env): Promise<boolean> {
+/** Counts a search against today's limits for this event and overall. True when there's room. */
+export async function claimSearch(event: string | null, env = process.env): Promise<boolean> {
   const base = env.VITE_SUPABASE_URL ?? env.SUPABASE_URL
   const key = env.VITE_SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY
   if (!base || !key) return !env.VERCEL // Demo mode on your own computer has no database to count in.
+  if (!event || !/^[A-Za-z0-9_-]{16,64}$/.test(event)) throw new RecipeError('Open Tinsel from your host’s link to search for recipes.', 403)
   const r = await fetch(base.replace(/\/+$/, '') + '/rest/v1/rpc/claim_recipe_search', {
     method: 'POST',
     headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-    body: '{}',
+    body: JSON.stringify({ p_event: event }),
     signal: AbortSignal.timeout(5000),
   })
+  const body = (await r.json().catch(() => null)) as { code?: string } | boolean | null
+  // P0002: no event with that code.
+  if (typeof body === 'object' && body?.code === 'P0002') throw new RecipeError('Open Tinsel from your host’s link to search for recipes.', 403)
   if (!r.ok) throw new RecipeError('Recipe search isn’t set up yet. Paste a recipe link instead.', 503)
-  return (await r.json()) === true
+  return body === true
 }
 
 export type FindDeps = { search: (dish: string) => Promise<Page[]>; read: (url: string) => Promise<Recipe>; claim: () => Promise<boolean> }
@@ -415,10 +419,10 @@ function claudeCreate(): Create {
   return (p) => client.beta.messages.create(p)
 }
 
-async function byName(name: string): Promise<Recipe> {
+async function byName(name: string, event: string | null): Promise<Recipe> {
   const create = claudeCreate()
   try {
-    return await findByName(name, { search: (d) => searchRecipePages(d, create), read: (u) => fetchRecipe(u), claim: () => claimSearch() })
+    return await findByName(name, { search: (d) => searchRecipePages(d, create), read: (u) => fetchRecipe(u), claim: () => claimSearch(event) })
   } catch (e) {
     if (e instanceof RecipeError) throw e
     if (e instanceof Anthropic.RateLimitError) throw new RecipeError('Recipe search is busy. Try again in a minute.', 503)
@@ -446,7 +450,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (name === null && !link) return send(400, { error: 'Paste a recipe link.' })
   try {
     // A dish name always gives the same answer, so a search is cached for a month and only paid for once.
-    if (name !== null) return send(200, { recipe: await byName(name) }, 'public, max-age=0, s-maxage=2592000, stale-while-revalidate=604800')
+    // The event's code comes in a header, so it stays out of the address and the cache key.
+    const event = [req.headers['x-tinsel-event']].flat()[0] ?? null
+    if (name !== null) return send(200, { recipe: await byName(name, event) }, 'public, max-age=0, s-maxage=2592000, stale-while-revalidate=604800')
     const recipe = await fetchRecipe(link!)
     // Recipes don't change often: let Vercel's cache answer repeats for a day.
     send(200, { recipe }, 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800')

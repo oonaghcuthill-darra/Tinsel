@@ -135,7 +135,7 @@ export function SwapSheet({ gigId, onClose }: { gigId: string; onClose: () => vo
         )
       })}
       {!ideas.length && <p className="sum">No swap ideas yet. Be the first.</p>}
-      {ideas.length > 0 && !canSwap && <p className="note">Oonst, the host, picks which ideas get swapped in.</p>}
+      {ideas.length > 0 && !canSwap && <p className="note">{snap.event.hostName ? `${snap.event.hostName}, the host,` : 'The host'} picks which ideas get swapped in.</p>}
       <form onSubmit={canSwap ? (e) => (e.preventDefault(), swapNow()) : send}>
         <div className="emrow">
           <input value={emoji} onChange={(e) => setEmoji(glyph(e.target.value.trim()))} maxLength={12} placeholder="🙂" aria-label="Emoji, optional" />

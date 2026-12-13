@@ -102,7 +102,7 @@ export function GigEditor(props: { gigId: string | null; blockId?: string; onClo
         </div>
         <label className="field">
           <span>Suggested for</span>
-          <input value={owners} onChange={(e) => setOwners(e.target.value)} placeholder="e.g. Dee / Paul" list="crew-names" />
+          <input value={owners} onChange={(e) => setOwners(e.target.value)} placeholder={snap.crew.length > 1 ? `e.g. ${snap.crew[0]} / ${snap.crew[1]}` : 'Names, split with /'} list="crew-names" />
         </label>
         {g && (
           <label className="field">

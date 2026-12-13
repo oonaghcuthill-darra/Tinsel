@@ -33,3 +33,6 @@ export function oops(e: unknown): string {
   if (/fetch|network|load failed/i.test(m)) return 'Couldn’t reach the plan. Check your connection and try again.'
   return m.length < 80 ? m : 'Something went wrong. Try again.'
 }
+
+/** Who's hosting, for sentences: "Jill" or, with no name set, "the host". */
+export const hostName = (snap: { event: { hostName: string | null } }) => snap.event.hostName || 'the host'

@@ -123,13 +123,15 @@ export function Person() {
         </section>
       )}
 
-      <aside className="reminder" aria-label="Secret Santa reminder">
-        <span aria-hidden="true">🎅</span>
-        <div>
-          <b>Don’t forget to buy your Secret Santa prezzie!</b>
-          <small>Budget: TBC</small>
-        </div>
-      </aside>
+      {snap.settings.secret_santa && (
+        <aside className="reminder" aria-label="Secret Santa reminder">
+          <span aria-hidden="true">🎅</span>
+          <div>
+            <b>Don’t forget to buy your Secret Santa prezzie!</b>
+            <small>Budget: {snap.settings.secret_santa}</small>
+          </div>
+        </aside>
+      )}
     </main>
   )
 }

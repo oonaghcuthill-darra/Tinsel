@@ -1,4 +1,8 @@
 import type { Recipe } from '../types'
+import { eventCode } from './event'
+
+/** Recipe searches are counted per event, so the server needs to know which one. */
+const headers = (): Record<string, string> => (eventCode ? { 'x-tinsel-event': eventCode } : {})
 
 /** Food and drinks get recipes. Games don't. */
 export const canHaveRecipe = (g: { group: string }) => !/game/i.test(g.group)
@@ -43,7 +47,7 @@ export const searchable = (name: string) => cleanDish(name).replace(/[^\p{L}]/gu
 export async function findRecipe(name: string): Promise<Recipe> {
   let r: Response
   try {
-    r = await fetch('/api/recipe?name=' + encodeURIComponent(cleanDish(name)))
+    r = await fetch('/api/recipe?name=' + encodeURIComponent(cleanDish(name)), { headers: headers() })
   } catch {
     throw new Error('Couldn’t reach Tinsel. Check your connection and try again.')
   }
