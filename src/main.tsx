@@ -1,9 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Analytics } from '@vercel/analytics/react'
-import '@fontsource/baloo-2/latin-500.css'
-import '@fontsource/baloo-2/latin-700.css'
-import '@fontsource/baloo-2/latin-800.css'
+import '@fontsource/dm-sans/latin-400.css'
+import '@fontsource/dm-sans/latin-500.css'
+import '@fontsource/dm-sans/latin-700.css'
+import '@fontsource/stack-sans-headline/latin-700.css'
 import './styles.css'
 import { App } from './App'
 

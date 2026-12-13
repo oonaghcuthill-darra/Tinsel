@@ -8,6 +8,7 @@ import { SwapSheet } from './components/SwapSheet'
 import { useLocal } from './lib/local'
 import { orderGigs } from './lib/names'
 import { navigate, useRoute } from './lib/router'
+import { sleepsToGo } from './lib/sleeps'
 import { Gigs, firstGigFor } from './pages/Gigs'
 import { Host } from './pages/Host'
 import { Person } from './pages/Person'
@@ -108,17 +109,36 @@ export function App() {
     [snap, me, hostPin, write, say, mode, goTo],
   )
 
-  const crewCount = snap ? `Crew ${snap.gigs.filter((g) => g.takenBy).length}/${snap.gigs.length}` : 'Crew'
+  const total = snap?.gigs.length ?? 0
+  const taken = snap ? snap.gigs.filter((g) => g.takenBy).length : 0
+  const open = total - taken
+  const sleeps = sleepsToGo(new Date())
 
   return (
     <div id="app">
+      <div className="garland" aria-hidden="true" />
       <header>
-        <h1>
-          <span className="tn">Tinsel</span>
-          <small>Pick a Chrissy gig, slide to lock it in.</small>
-        </h1>
-        <button className="pill" aria-haspopup="dialog" onClick={() => setCrewOpen(true)} disabled={!snap}>
-          {crewCount}
+        <div className="hd">
+          <h1>
+            <span className="tn">
+              Tin<span>sel</span>
+            </span>
+            <small>Pick a Chrissy gig, slide to lock it in.</small>
+          </h1>
+          {sleeps && <span className="sleeps">{sleeps}</span>}
+        </div>
+        <button className="prog" aria-haspopup="dialog" onClick={() => setCrewOpen(true)} disabled={!snap}>
+          <span className="prog-top">
+            <b>Christmas gigs</b>
+            <b>
+              {snap ? `${taken}/${total}` : '…'}
+              <span className="sr-only"> taken</span>
+            </b>
+          </span>
+          <span className="bar" aria-hidden="true">
+            <i style={{ width: total ? `${(taken / total) * 100}%` : 0 }} />
+          </span>
+          <small>{!snap ? 'Loading the plan' : open === 0 ? 'Every gig has someone 🎉' : open === 1 ? '1 gig still needs someone' : `${open} gigs still need someone`}</small>
         </button>
       </header>
 
