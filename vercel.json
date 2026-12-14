@@ -4,8 +4,17 @@
   "functions": {
     "api/recipe.ts": {
       "maxDuration": 60
+    },
+    "api/kit.ts": {
+      "maxDuration": 60
     }
   },
+  "crons": [
+    {
+      "path": "/api/kit",
+      "schedule": "17 19 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/",

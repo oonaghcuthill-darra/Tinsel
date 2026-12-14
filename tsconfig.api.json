@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["api", "scripts/test-recipe.ts"]
+  "include": ["api", "scripts/test-recipe.ts", "scripts/test-kit.ts"]
 }
