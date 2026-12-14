@@ -337,7 +337,7 @@ declare t text;
 begin
   select string_agg(p.proname, ', ') into t from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname not in ('setup_status', 'setup_event') -- these take a setup link instead
+    and p.proname not in ('setup_status', 'setup_event', 'kit_sync_due', 'kit_take_sale', 'kit_sale_delivered') -- setup links and Kit sales, not events
     and (p.proargnames is null or p.proargnames[1] <> 'p_event');
   assert t is null, 'public functions without an event code: ' || t;
 end $$;
@@ -438,3 +438,69 @@ begin
   assert c2 <> c, 'same code twice';
 end $$;
 reset role;
+
+-- Stage 4: Kit sales -------------------------------------------------------------------------
+-- Guests can't touch them
+set role anon;
+do $$ begin
+  begin perform public.kit_take_sale('1', 'jill@example.com'); raise exception 'anon took a sale';
+  exception when insufficient_privilege then null; end;
+  begin perform public.kit_sync_due(); raise exception 'anon ran a sync';
+  exception when insufficient_privilege then null; end;
+  begin perform public.kit_sale_delivered('1'); raise exception 'anon marked a sale';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role authenticated;
+do $$ begin
+  begin perform public.kit_take_sale('1', 'jill@example.com'); raise exception 'authenticated took a sale';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+update tinsel_private.kit_sync set last_at = 'epoch';
+set role service_role;
+do $$
+declare a record; b record; c record; n int;
+begin
+  -- Throttle: once, then not again straight away
+  assert public.kit_sync_due(), 'first sync not due';
+  assert not public.kit_sync_due(), 'second sync due straight away';
+
+  -- One sale, one link, however often
+  select * into a from public.kit_take_sale('kit-1', ' Jill@Example.com ');
+  assert a.token ~ '^[A-Za-z0-9_-]{16,64}$' and not a.delivered, 'new sale';
+  select * into b from public.kit_take_sale('kit-1', 'jill@example.com');
+  assert b.token = a.token and not b.delivered, 'same sale, new link';
+  perform public.kit_sale_delivered('kit-1');
+  perform public.kit_sale_delivered('kit-1');
+  select * into b from public.kit_take_sale('kit-1', 'jill@example.com');
+  assert b.delivered and b.token = a.token, 'not marked delivered';
+
+  -- Another sale (even by the same buyer) is another link
+  select * into c from public.kit_take_sale('kit-2', 'jill@example.com');
+  assert c.token <> a.token and not c.delivered, 'second sale shares a link';
+
+  -- Bad input
+  begin perform public.kit_take_sale('', 'jill@example.com'); raise exception 'blank sale id';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.kit_take_sale('kit-3', 'not an email'); raise exception 'bad email';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+-- A Kit link sets up a Christmas like any other, from a guest's phone
+do $$
+declare t text := (select token from tinsel_private.kit_sales where purchase_id = 'kit-1');
+begin
+  execute 'set local role anon';
+  assert public.setup_status(t) = 'ready', 'kit link not ready';
+  assert public.setup_event(t, 'Jill’s', 'Jill', 'jill-pin-1234', true) ~ '^[A-Za-z0-9_-]{22}$', 'kit link setup';
+  assert public.setup_status(t) = 'used', 'kit link not used';
+  begin perform count(*) from tinsel_private.kit_sales; raise exception 'anon read kit sales';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin
+  assert (select email from tinsel_private.kit_sales where purchase_id = 'kit-1') = 'jill@example.com', 'email not tidied';
+  assert (select count(*) from tinsel_private.kit_sales) = 2, 'sale count';
+end $$;

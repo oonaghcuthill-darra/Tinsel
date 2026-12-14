@@ -22,7 +22,7 @@ To run against Supabase, copy `.env.example` to `.env.local` and fill in the two
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Sydney region.
-2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`, then `20261219000000_event_settings.sql`, then `20261220000000_setup.sql`.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` in date order: `20261211000000_tinsel.sql`, then `20261212000000_settings.sql`, then `20261213000000_recipes.sql`, then `20261214000000_recipe_search.sql`, then `20261215000000_instant_swap.sql`, then `20261216000000_remove_idea.sql`, then `20261217000000_swap_shopping.sql`, then `20261218000000_events.sql`, then `20261219000000_event_settings.sql`, then `20261220000000_setup.sql`, then `20261221000000_kit.sql`.
 3. Paste in `supabase/seed.sql` and run it. This loads the gigs, time blocks and the crew.
 4. Set your host PIN (8 characters or more), in the SQL Editor:
    ```sql
@@ -73,6 +73,34 @@ select l.note, l.created_at, l.used_at, e.name from tinsel_private.setup_links l
 ```
 
 Opened without a code, the live app asks for the host's link. Without a database it runs the demo, as before.
+
+## Selling Tinsel through Kit
+
+Someone buys Tinsel on Kit, and Kit emails them their own setup link. Tinsel never sends email itself.
+
+1. Jill buys the Tinsel product in Kit. Kit's Product URL sends her to `/bought`, which thanks her and asks the server to check Kit.
+2. `api/kit.ts` asks Kit for its paid Tinsel sales. It trusts nothing in the request, so a fake visit can't make anything. Each new sale gets one setup link (`tinsel_private.kit_sales`), however often it checks.
+3. It saves the link on Jill's Kit subscriber record in the `tinsel_setup_link` custom field (made in Kit if it isn't there), then tags her **Tinsel link ready**. If she already had the tag from an earlier Christmas, it comes off first so the email goes again.
+4. A Kit automation on that tag emails her the link.
+5. Vercel also runs the check once a day, for anyone who never opened `/bought`. A sale that fails to send is tried again next time.
+
+### Set it up (once)
+
+1. Run `supabase/migrations/20261221000000_kit.sql` in the Supabase SQL Editor.
+2. In Supabase, open **Project Settings > API Keys** and copy the secret key (or the older service_role key). In Vercel, add it as `SUPABASE_SERVICE_ROLE_KEY` for Production. Never put it in the repo or the app.
+3. In Kit, make an API key (v4) under **Settings > Developer**. In Vercel, add it as `KIT_API_KEY` for Production.
+4. In Kit, make the tag **Tinsel link ready**.
+5. In Kit, make a visual automation: when the tag **Tinsel link ready** is added, send an email with the link, using `{{ subscriber.tinsel_setup_link }}`. Let people go through it more than once, for anyone who buys again.
+6. In Kit, make the product: name **Tinsel**, price in AUD, Product URL `https://tinsel-chrissy.vercel.app/bought`.
+7. Redeploy in Vercel so it picks up the new settings, then buy it once yourself (a 100% discount code is easiest) and check the email arrives.
+
+Optional settings in Vercel: `KIT_PRODUCT` if the product isn't called Tinsel (its name or id), `KIT_TAG` for another tag name, and `SITE_URL` if setup links should point somewhere other than `https://tinsel-chrissy.vercel.app`.
+
+If an email doesn't come, Vercel's logs for `api/kit` say why (they never include email addresses). A sale whose status Kit spells in a way Tinsel doesn't know is logged and skipped. To see the sales:
+
+```sql
+select purchase_id, created_at, delivered_at from tinsel_private.kit_sales order by created_at desc;
+```
 
 ## Deploy to Vercel (once)
 
@@ -151,6 +179,7 @@ There are no accounts, so names are on trust: anyone with the link could type so
 npm run build            # type-check and build
 ./scripts/test-db.sh     # schema, security rules and host functions, against a local Postgres
 npm run test:recipe      # the recipe reader
+npm run test:kit         # selling through Kit, against a pretend Kit
 ```
 
 `npm run test:recipe` checks the recipe reader: real-world recipe data shapes, and that it refuses private addresses. Run it as root to include the fetch checks, which use port 80 and `/etc/hosts`.

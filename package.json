@@ -8,7 +8,8 @@
     "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview",
     "seed:sql": "node scripts/build-seed-sql.mjs",
-    "test:recipe": "node scripts/test-recipe.ts"
+    "test:recipe": "node scripts/test-recipe.ts",
+    "test:kit": "node scripts/test-kit.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
